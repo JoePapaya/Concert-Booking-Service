@@ -2,7 +2,7 @@
 
 import pytest
 
-from domain.concert import Event
+from domain.event import Event
 
 def test_event_title_test():
     event = Event(title="DJ Heartstring")
