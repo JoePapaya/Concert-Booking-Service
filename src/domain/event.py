@@ -1,3 +1,3 @@
-class Concert():
+class Event():
     def __init__(self, title: str):
         self.title = title
