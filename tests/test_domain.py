@@ -2,11 +2,11 @@
 
 import pytest
 
-from domain.concert import Concert
+from domain.concert import Event
 
-def test_concert_title_test():
-    concertTitel = Concert(title="DJ Heartstring")
+def test_event_title_test():
+    event = Event(title="DJ Heartstring")
 
 
-    assert concertTitel.title == "DJ Heartstring"
+    assert event.title == "DJ Heartstring"
 
