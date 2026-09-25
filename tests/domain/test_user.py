@@ -1,6 +1,6 @@
-import pytest
+import pytest 
 
-from domain.exceptions import DomainError, EmptyNameError, InvalidEmailError
+from domain.exceptions import EmptyNameError, InvalidEmailError
 from domain.user import User
 from domain.enums import UserRole
 

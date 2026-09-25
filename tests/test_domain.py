@@ -3,10 +3,6 @@ import pytest
 from datetime import datetime, timedelta
 from domain.event import Event
 
-import pytest
-from datetime import datetime, timedelta
-from domain.event import Event
-
 def test_should_create_event_with_correct_attributes():
     # Laver test data og sætter det op
     event_id = 1
@@ -36,3 +32,5 @@ def test_should_create_event_with_correct_attributes():
     assert event.start_time == start_time
     assert event.ticket_price == ticket_price
     assert event.available_tickets == 500  # Tjekker at tilgængelige billetter matcher kapacitet fra start
+
+
