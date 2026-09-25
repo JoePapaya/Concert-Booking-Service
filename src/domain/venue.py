@@ -1,14 +1,14 @@
 from domain.exceptions import EmptyAddressError, EmptyNameError, CapacityError
 
 class Venue:
-    def __init__(self, name : str, address : str, capacity : int):
+    def __init__(self,id : int, name : str, address : str, capacity : int):
         if name == "":
             raise EmptyNameError(name)
         if address == "":
             raise EmptyAddressError(address)
         if capacity < 1:
             raise CapacityError(capacity)
-        
+        self.id = id
         self.name = name
         self.address = address
         self.capacity = capacity
