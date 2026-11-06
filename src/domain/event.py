@@ -4,7 +4,7 @@ from datetime import datetime
 from domain.value_objects import TicketPrice
 
 class Event():
-    def __init__(self, id : int, title: str, description : str, venue_id : Venue.id, start_time : datetime, ticket_price : TicketPrice, capacity : int):
+    def __init__(self, id : int, title: str, description : str, venue_id : int, start_time : datetime, ticket_price : TicketPrice, capacity : int):
         self.id = id
         self.title = title
         self.description = description

@@ -1,7 +1,7 @@
-from domain.exceptions import EmptyAddressError, EmptyNameError, CapacityError
+from .exceptions import EmptyAddressError, EmptyNameError, CapacityError
 
 class Venue:
-    def __init__(self,id : int, name : str, address : str, capacity : int):
+    def __init__(self, id : int, name : str, address : str, capacity : int):
         if name == "":
             raise EmptyNameError(name)
         if address == "":

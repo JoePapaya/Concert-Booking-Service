@@ -23,3 +23,8 @@ def test_create_user_with_invalid_email_raises_invalid_email_error():
         
     assert str(exc_info.value) == f"Emailen {ugyldig_email} er desværre ugyldig, prøv igen"
     assert exc_info.value.invalid_email == ugyldig_email
+
+
+
+
+
