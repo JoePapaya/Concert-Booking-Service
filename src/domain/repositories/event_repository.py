@@ -1,14 +1,44 @@
 from abc import ABC, abstractmethod
-from ..event import Event
+from datetime import datetime
+
+from domain.event import Event
+
 
 class EventRepository(ABC):
     @abstractmethod
-    def find_event (self, event_id: int) -> Event:
-        pass
-    @abstractmethod
-    def save_event (self, event: Event) -> Event:
-        pass
-    @abstractmethod
-    def delete_event(self, event_id: int) -> None:
-        pass
+    def get(self, event_id: int) -> Event:
+        """Returnerer event eller kaster EventNotFoundError."""
 
+    @abstractmethod
+    def get_for_update(self, event_id: int) -> Event:
+        """Som `get`, men låser rækken til transaktionen er slut (SELECT ... FOR UPDATE).
+
+        Bruges ved booking, så to samtidige requests ikke kan sælge den samme billet.
+        """
+
+    @abstractmethod
+    def list(
+        self,
+        limit: int = 50,
+        offset: int = 0,
+        venue_id: int | None = None,
+        starts_after: datetime | None = None,
+    ) -> list[Event]: ...
+
+    @abstractmethod
+    def find_in_window(
+        self, venue_id: int, start: datetime, end: datetime, exclude_id: int | None = None
+    ) -> list[Event]:
+        """Events på venue'et hvis interval overlapper [start, end)."""
+
+    @abstractmethod
+    def exists_for_venue(self, venue_id: int) -> bool: ...
+
+    @abstractmethod
+    def add(self, event: Event) -> Event: ...
+
+    @abstractmethod
+    def update(self, event: Event) -> Event: ...
+
+    @abstractmethod
+    def delete(self, event_id: int) -> None: ...

@@ -1,0 +1,81 @@
+%%{init: {"theme": "neutral", "flowchart": {"curve": "basis", "nodeSpacing": 30, "rankSpacing": 55}}}%%
+flowchart TB
+    Klient(["Klient<br/>(Swagger UI, frontend, curl)"])
+
+    subgraph API["API-lag · src/api"]
+        direction LR
+        R["Routers<br/><i>routers/bookings.py, events.py …</i>"]
+        DTO["DTO'er<br/><i>data/schema.py</i>"]
+        DEP["Dependencies<br/><i>get_current_user, require_roles</i>"]
+        EH["Fejlhåndtering<br/><i>error_handlers.py</i>"]
+        C["Container<br/>(composition root)<br/><i>container.py</i>"]
+    end
+
+    subgraph APP["Applikationslag · src/application"]
+        direction LR
+        UC["Use cases<br/><i>CreateBookingUseCase,<br/>CreateEventUseCase …</i>"]
+        AUTHZ["Autorisationsregler<br/><i>authorization.py</i>"]
+        UOWI[["«interface»<br/>UnitOfWork"]]
+        PORTS[["«interface» Ports<br/><i>PasswordHasher, TokenService,<br/>RefreshTokenRepository</i>"]]
+    end
+
+    subgraph DOM["Domænelag · src/domain (ingen frameworks)"]
+        direction LR
+        ENT["Entiteter<br/><i>Event, Booking, Venue, User</i>"]
+        VO["Value objects<br/><i>TimeSlot, TicketPrice</i>"]
+        FAC["Factory<br/><i>BookingFactory</i>"]
+        STR["Strategy<br/><i>PrisBeregningStrategi</i>"]
+        ALG["Overlap-algoritmer<br/><i>availability.py</i>"]
+        EXC["Exceptions<br/><i>DomainError …</i>"]
+        REPOI[["«interface» Repositories<br/><i>EventRepository, BookingRepository …</i>"]]
+    end
+
+    subgraph INF["Infrastrukturlag · src/infrastructure"]
+        direction LR
+        UOWIMPL["SqlAlchemyUnitOfWork<br/>InMemoryUnitOfWork"]
+        REPOIMPL["Postgres…Repository<br/>InMemory…Repository"]
+        SEC["BcryptPasswordHasher<br/>JwtTokenService"]
+        ORM["ORM-modeller<br/><i>orm_models/ (SQLAlchemy)</i>"]
+    end
+
+    PG[("PostgreSQL")]
+
+    %% Bruger / afhænger af (fuld streg)
+    Klient -->|"HTTP / JSON"| R
+    R --> UC
+    R --> DTO
+    R --> DEP
+    DTO --> ENT
+    EH --> EXC
+    UC --> AUTHZ
+    UC --> UOWI
+    UC --> PORTS
+    UC --> FAC
+    UC --> ENT
+    UOWI --> REPOI
+    FAC --> STR
+    FAC --> ENT
+    ENT --> VO
+    REPOI --> ENT
+    REPOIMPL --> ORM
+    REPOIMPL --> ENT
+    ORM -->|SQL| PG
+
+    %% Implementerer (stiplet)
+    UOWIMPL -.->|implementerer| UOWI
+    REPOIMPL -.->|implementerer| REPOI
+    SEC -.->|implementerer| PORTS
+
+    %% Composition root: opretter og forbinder konkrete klasser
+    C ==>|opretter| UOWIMPL
+    C ==>|opretter| SEC
+    C ==>|vælger| STR
+
+    classDef iface fill:#ffffff,stroke:#333,stroke-dasharray:4 3
+    classDef root fill:#fff4d6,stroke:#b8860b,stroke-width:2px
+    class UOWI,PORTS,REPOI iface
+    class C root
+    style API fill:#eef3fb,stroke:#5b7db1
+    style APP fill:#eef8ef,stroke:#5a9a62
+    style DOM fill:#fdf1e6,stroke:#c07a30,stroke-width:2px
+    style INF fill:#f2f2f2,stroke:#777

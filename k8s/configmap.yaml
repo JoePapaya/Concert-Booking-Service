@@ -1,0 +1,15 @@
+# Ikke-hemmelig konfiguration. Hemmeligheder ligger i en Secret (se secret.example.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: concert-api-config
+  namespace: concert-booking
+data:
+  ENVIRONMENT: "production"
+  PRICING_STRATEGY: "early_bird"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "15"
+  REFRESH_TOKEN_EXPIRE_DAYS: "7"
+  DB_POOL_SIZE: "5"
+  DB_MAX_OVERFLOW: "5"
+  # Migrationer køres af et separat Job (migration-job.yaml), ikke af hver pod.
+  RUN_MIGRATIONS: "false"

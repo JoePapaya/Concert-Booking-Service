@@ -1,0 +1,10 @@
+# Udrul alt med:  kubectl apply -k k8s
+# (Secret'en oprettes separat - se secret.example.yaml)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - postgres.yaml
+  - migration-job.yaml
+  - api-deployment.yaml

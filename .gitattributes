@@ -1,0 +1,5 @@
+# Shell-scripts skal have LF-linjeskift, ellers fejler de i Linux-containere.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

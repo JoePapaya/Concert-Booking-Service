@@ -1,13 +1,27 @@
 from abc import ABC, abstractmethod
-from ..booking import Booking
+
+from domain.booking import Booking
+
 
 class BookingRepository(ABC):
     @abstractmethod
-    def find_booking (self, booking_id: int) -> Booking:
-        pass
+    def get(self, booking_id: int) -> Booking:
+        """Returnerer booking eller kaster BookingNotFoundError."""
+
     @abstractmethod
-    def save_booking (self, booking: Booking) -> Booking:
-        pass
+    def list(
+        self, limit: int = 50, offset: int = 0, user_id: int | None = None
+    ) -> list[Booking]: ...
+
     @abstractmethod
-    def delete_booking(self, booking_id: int) -> None:
-        pass
+    def find_active(self, user_id: int, event_id: int) -> Booking | None:
+        """Brugerens aktive booking til eventet (bruges til dobbeltbookings-tjek)."""
+
+    @abstractmethod
+    def has_active_for_event(self, event_id: int) -> bool: ...
+
+    @abstractmethod
+    def add(self, booking: Booking) -> Booking: ...
+
+    @abstractmethod
+    def update(self, booking: Booking) -> Booking: ...

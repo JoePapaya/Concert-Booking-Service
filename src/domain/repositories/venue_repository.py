@@ -1,16 +1,30 @@
 from abc import ABC, abstractmethod
-from ..venue import Venue
+
+from domain.venue import Venue
+
 
 class VenueRepository(ABC):
-    @abstractmethod
-    def find_venue (self, venue_id : int) -> Venue:
-        pass
-    @abstractmethod
-    def save_venue (self, venue_id : Venue) -> Venue:
-        pass
-    @abstractmethod
-    def delete_venue (self, venue_id: int) -> None:
-        pass
-    
+    """Repository-interface (port). Domænet definerer kontrakten - infrastrukturen
+    leverer implementeringen (in-memory eller PostgreSQL). Dependency Inversion."""
 
-    
+    @abstractmethod
+    def get(self, venue_id: int) -> Venue:
+        """Returnerer venue eller kaster VenueNotFoundError."""
+
+    @abstractmethod
+    def get_for_update(self, venue_id: int) -> Venue:
+        """Som `get`, men låser rækken til transaktionen slutter. Bruges når events
+        oprettes/flyttes, så to samtidige requests ikke kan dobbeltbooke venue'et."""
+
+    @abstractmethod
+    def list(self, limit: int = 50, offset: int = 0) -> list[Venue]: ...
+
+    @abstractmethod
+    def add(self, venue: Venue) -> Venue:
+        """Persisterer et nyt venue og returnerer det med tildelt id."""
+
+    @abstractmethod
+    def update(self, venue: Venue) -> Venue: ...
+
+    @abstractmethod
+    def delete(self, venue_id: int) -> None: ...

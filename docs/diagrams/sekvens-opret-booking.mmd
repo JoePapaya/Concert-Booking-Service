@@ -1,0 +1,55 @@
+%%{init: {"theme": "neutral"}}%%
+sequenceDiagram
+    autonumber
+    actor K as Klient
+    participant R as Router<br/>POST /bookings
+    participant D as Dependencies
+    participant UC as CreateBookingUseCase
+    participant U as SqlAlchemyUnitOfWork
+    participant ER as PostgresEventRepository
+    participant BR as PostgresBookingRepository
+    participant F as BookingFactory
+    participant S as PrisBeregningStrategi
+    participant E as Event (entitet)
+    participant DB as PostgreSQL
+
+    K->>R: POST /bookings {event_id, quantity}<br/>Authorization: Bearer (access token)
+    R->>R: Pydantic validerer BookingCreateRequest (extra="forbid")
+    R->>D: get_current_user(token)
+    D->>DB: verificér JWT, hent bruger (rolle læses fra DB)
+    D-->>R: actor: User
+    R->>UC: execute(actor, event_id, quantity)
+
+    UC->>U: with uow: (ny session = ny transaktion)
+    activate U
+    UC->>ER: get_for_update(event_id)
+    ER->>DB: SELECT … FROM events WHERE id = ?<br/>FOR NO KEY UPDATE
+    Note over ER,DB: Rækkelås: samtidige bookinger til<br/>samme event venter her
+    ER-->>UC: Event (to_domain)
+
+    UC->>BR: find_active(user_id, event_id)
+    BR->>DB: SELECT … WHERE status = 'confirmed'
+    BR-->>UC: None (ingen dobbeltbooking)
+
+    UC->>F: create_booking(event, user_id, quantity)
+    F->>F: event.has_started(clock())? → EventAlreadyStartedError
+    F->>S: beregn_pris(base_pris, booking_dato, event_start)
+    S-->>F: unit_price
+    F->>F: Booking(...) validerer quantity 1–10
+    F->>E: reserve_tickets(quantity)
+    E->>E: quantity > available_tickets? → SoldOutError<br/>ellers tickets_sold += quantity
+    F-->>UC: Booking
+
+    UC->>BR: add(booking)
+    BR->>DB: INSERT INTO bookings …
+    UC->>ER: update(event)
+    ER->>DB: UPDATE events SET tickets_sold = …
+    UC->>U: commit()
+    U->>DB: COMMIT (låsen frigives)
+    deactivate U
+
+    UC-->>R: Booking
+    R->>R: BookingResponse.from_domain(booking)
+    R-->>K: 201 Created {id, booking_number, total_price …}
+
+    Note over UC,DB: Fejl (fx SoldOutError) → with-blokken ruller tilbage,<br/>error_handlers.py oversætter til HTTP (409/422/404)

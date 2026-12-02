@@ -1,6 +1,12 @@
-from enum import Enum
+from enum import StrEnum
 
-class UserRole(Enum):
-    CUSTOMER ="customer"
-    ORGANIZER ="organizer"
+
+class UserRole(StrEnum):
+    CUSTOMER = "customer"
+    ORGANIZER = "organizer"
     ADMIN = "admin"
+
+
+class BookingStatus(StrEnum):
+    CONFIRMED = "confirmed"
+    CANCELLED = "cancelled"

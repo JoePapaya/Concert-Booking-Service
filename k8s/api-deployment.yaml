@@ -1,0 +1,95 @@
+# API'et er stateless (al tilstand ligger i PostgreSQL, auth er JWT), så det kan
+# skaleres horisontalt ved blot at øge antal replicas.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: concert-api
+  namespace: concert-booking
+  labels:
+    app: concert-api
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0 # zero-downtime: nye pods skal være klar før gamle fjernes
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: concert-api
+  template:
+    metadata:
+      labels:
+        app: concert-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: concert-booking-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: concert-api-config
+            - secretRef:
+                name: concert-api-secrets
+          readinessProbe: # modtag først trafik når databasen svarer
+            httpGet: { path: /health/ready, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe: # genstart podden hvis processen hænger
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: concert-api
+  namespace: concert-booking
+spec:
+  type: ClusterIP
+  selector:
+    app: concert-api
+  ports:
+    - port: 80
+      targetPort: 8000
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: concert-api
+  namespace: concert-booking
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: concert-api
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

@@ -1,0 +1,21 @@
+# Hold build-konteksten lille og hold hemmeligheder ude af imaget
+.git
+.github
+.venv
+.vscode
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+htmlcov
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+tests
+docs
+k8s
+infra
+*.md
+docker-compose*.yml
+Dockerfile

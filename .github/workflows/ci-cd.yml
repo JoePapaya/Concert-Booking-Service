@@ -1,0 +1,287 @@
+# CI/CD-pipeline:  lint -> test (+ security) -> build image -> scan -> e2e -> k8s -> push -> deploy
+#
+#   lint      Ruff (stil + statisk analyse)
+#   test      Unit-, API-, sikkerheds- og database-tests mod PostgreSQL (service container)
+#   security  Dependency-scanning (pip-audit) + SAST (Bandit)          <- DevSecOps
+#   build     Docker image -> container-scanning (Grype) -> E2E-test mod docker compose
+#   k8s       Udruller imaget i en kind-klynge og røgtester det
+#   publish   Push til GitHub Container Registry (kun main)
+#   deploy    Azure Container Apps + røgtest af produktionsmiljøet (kun main)
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.14"
+  POETRY_VERSION: "2.5.1"
+  IMAGE_NAME: concert-booking-service
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install "poetry==${POETRY_VERSION}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+      - run: poetry install --no-interaction
+      - name: Ruff lint
+        run: poetry run ruff check --output-format=github .
+      - name: Ruff format check
+        run: poetry run ruff format --check .
+
+  test:
+    name: Tests (unit + integration + db)
+    needs: lint
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: concert_booking_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/concert_booking_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install "poetry==${POETRY_VERSION}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+      - run: poetry install --no-interaction
+      - name: Kør testsuite med coverage
+        run: >
+          poetry run pytest
+          --cov --cov-report=xml --cov-report=html --cov-report=term
+          --cov-fail-under=85
+          --junitxml=reports/junit.xml
+      - name: Testrapport i job summary
+        if: always()
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          s = ET.parse("reports/junit.xml").getroot()
+          s = s if s.tag == "testsuite" else s[0]
+          print("## Testresultater")
+          print(f"| Tests | Fejl | Errors | Skipped | Tid |\n|---|---|---|---|---|")
+          print(f"| {s.get('tests')} | {s.get('failures')} | {s.get('errors')} | {s.get('skipped')} | {float(s.get('time')):.1f}s |")
+          c = ET.parse("coverage.xml").getroot()
+          print(f"\n**Line coverage:** {float(c.get('line-rate'))*100:.1f} %  ")
+          print(f"**Branch coverage:** {float(c.get('branch-rate'))*100:.1f} %")
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            reports/junit.xml
+            coverage.xml
+            htmlcov/
+
+  security:
+    name: Security scan (SCA + SAST)
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install "poetry==${POETRY_VERSION}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+      - run: poetry install --no-interaction
+      - name: Dependency-scanning (pip-audit, kendte CVE'er i afhængigheder)
+        run: poetry run pip-audit --strict --desc
+      - name: SAST (Bandit, usikre kodemønstre)
+        run: poetry run bandit -c pyproject.toml -r src -f txt
+
+  build:
+    name: Build, scan & E2E
+    needs: [test, security]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE_NAME }}:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Container-scanning (Grype)
+        uses: anchore/scan-action@v6
+        with:
+          image: ${{ env.IMAGE_NAME }}:local
+          fail-build: true
+          severity-cutoff: critical
+          only-fixed: true
+          output-format: table
+      - name: Start stack (docker compose)
+        env:
+          JWT_SECRET: ci-only-secret-${{ github.run_id }}-0123456789abcdefghij
+          ADMIN_EMAIL: admin@example.com
+          ADMIN_PASSWORD: Ci-admin-kode-123
+          POSTGRES_PASSWORD: ci-postgres
+        run: |
+          docker compose up -d --no-build --wait --wait-timeout 120
+          docker compose ps
+      - run: pipx install "poetry==${POETRY_VERSION}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+      - run: poetry install --no-interaction
+      - name: E2E-tests mod containeren
+        env:
+          E2E_BASE_URL: http://localhost:8000
+          E2E_ADMIN_EMAIL: admin@example.com
+          E2E_ADMIN_PASSWORD: Ci-admin-kode-123
+        run: poetry run pytest tests/e2e -v
+      - name: Container-logs ved fejl
+        if: failure()
+        run: docker compose logs
+      - name: Gem image til næste jobs
+        run: docker save ${{ env.IMAGE_NAME }}:local | gzip > image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: image.tar.gz
+          retention-days: 1
+
+  k8s:
+    name: Kubernetes (kind)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: ci
+      - name: Indlæs image i klyngen
+        run: |
+          gunzip -c image.tar.gz | docker load
+          kind load docker-image ${{ env.IMAGE_NAME }}:local --name ci
+      - name: Udrul manifests
+        run: |
+          kubectl apply -f k8s/namespace.yaml
+          PG_PW="$(openssl rand -hex 16)"
+          kubectl -n concert-booking create secret generic concert-api-secrets \
+            --from-literal=POSTGRES_PASSWORD="$PG_PW" \
+            --from-literal=DATABASE_URL="postgresql+psycopg://postgres:${PG_PW}@postgres:5432/concert_booking_db" \
+            --from-literal=JWT_SECRET="$(openssl rand -hex 32)" \
+            --from-literal=ADMIN_EMAIL=admin@example.com \
+            --from-literal=ADMIN_PASSWORD=Ci-admin-kode-123
+          kubectl apply -k k8s
+          kubectl -n concert-booking rollout status statefulset/postgres --timeout=180s
+          kubectl -n concert-booking wait --for=condition=complete job/concert-migrate --timeout=180s
+          kubectl -n concert-booking rollout status deployment/concert-api --timeout=180s
+          kubectl -n concert-booking get pods -o wide
+      - name: Røgtest via port-forward
+        run: |
+          kubectl -n concert-booking port-forward svc/concert-api 8080:80 &
+          sleep 5
+          curl --fail --silent http://localhost:8080/health/ready
+      - name: Diagnose ved fejl
+        if: failure()
+        run: |
+          kubectl -n concert-booking get all
+          kubectl -n concert-booking describe pods
+          kubectl -n concert-booking logs -l app=concert-api --tail=100 || true
+          kubectl -n concert-booking logs job/concert-migrate || true
+
+  publish:
+    name: Push image (GHCR)
+    needs: [build, k8s]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+      - name: Image-navn (GHCR kræver små bogstaver)
+        id: meta
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag og push
+        run: |
+          gunzip -c image.tar.gz | docker load
+          docker tag ${IMAGE_NAME}:local ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          docker tag ${IMAGE_NAME}:local ${{ steps.meta.outputs.image }}:latest
+          docker push --all-tags ${{ steps.meta.outputs.image }}
+
+  deploy:
+    name: Deploy (Azure Container Apps)
+    needs: publish
+    # Deploy springes over indtil Azure er sat op (se docs/deployment.md)
+    if: vars.AZURE_CONTAINER_APP != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.AZURE_APP_URL }}
+    permissions:
+      id-token: write # OIDC: ingen langlivede Azure-hemmeligheder i GitHub
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Udrul ny image-version
+        run: |
+          az containerapp update \
+            --name "${{ vars.AZURE_CONTAINER_APP }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --image "${{ needs.publish.outputs.image }}:${{ github.sha }}"
+      - run: pipx install "poetry==${POETRY_VERSION}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+      - run: poetry install --no-interaction
+      - name: Røgtest af produktion
+        env:
+          E2E_BASE_URL: ${{ vars.AZURE_APP_URL }}
+        run: |
+          for i in $(seq 1 30); do
+            curl --fail --silent "$E2E_BASE_URL/health/ready" && break
+            echo "Venter på ny revision..."; sleep 10
+          done
+          poetry run pytest tests/e2e -v

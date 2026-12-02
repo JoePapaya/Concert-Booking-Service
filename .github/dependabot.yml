@@ -1,0 +1,16 @@
+# Automatiske pull requests når afhængigheder har sikkerhedsopdateringer (DevSecOps).
+version: 2
+updates:
+  - package-ecosystem: pip # dækker også Poetry (pyproject.toml / poetry.lock)
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

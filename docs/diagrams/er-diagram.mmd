@@ -1,0 +1,55 @@
+%%{init: {"theme": "neutral"}}%%
+erDiagram
+    USERS {
+        int id PK
+        string name "varchar 200"
+        string email UK "varchar 320, indekseret"
+        string password_hash "bcrypt"
+        string role "customer | organizer | admin (CHECK)"
+    }
+
+    VENUES {
+        int id PK
+        string name
+        string address
+        int capacity "CHECK > 0"
+    }
+
+    EVENTS {
+        int id PK
+        string title "varchar 200"
+        text description
+        int venue_id FK "ON DELETE RESTRICT"
+        int organizer_id FK "nullable, ON DELETE SET NULL"
+        timestamptz start_time "indeks (venue_id, start_time)"
+        timestamptz end_time "CHECK end_time > start_time"
+        numeric ticket_price "10,2 - CHECK >= 0"
+        int capacity "CHECK > 0"
+        int tickets_sold "CHECK 0 <= tickets_sold <= capacity"
+    }
+
+    BOOKINGS {
+        int id PK
+        string booking_number UK "fx BK-1A2B3C4D"
+        int event_id FK "ON DELETE RESTRICT"
+        int user_id FK "ON DELETE CASCADE"
+        int quantity "CHECK 1-10"
+        numeric unit_price "10,2"
+        timestamptz booking_date
+        string status "confirmed | cancelled (CHECK)"
+    }
+
+    REFRESH_TOKENS {
+        int id PK
+        string jti UK "token-id fra JWT"
+        int user_id FK "ON DELETE CASCADE"
+        timestamptz expires_at
+        boolean revoked
+        timestamptz created_at
+    }
+
+    VENUES ||--o{ EVENTS : "huser"
+    USERS |o--o{ EVENTS : "arrangerer"
+    EVENTS ||--o{ BOOKINGS : "har"
+    USERS ||--o{ BOOKINGS : "laver"
+    USERS ||--o{ REFRESH_TOKENS : "har"
