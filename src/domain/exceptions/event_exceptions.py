@@ -42,7 +42,9 @@ class EventHasBookingsError(ConflictError):
         self.event_id = event_id
         super().__init__(f"Event {event_id} har aktive bookinger og kan ikke slettes")
 
+
 class EventTitleTooLongError(DomainValidationError):
-    def __init__(self, event_title: str):
+    def __init__(self, event_title: str, max_length: int):
         self.event_title = event_title
-        super().__init__("Eventet kan max have en titel med længden 200 karakterer")
+        self.max_length = max_length
+        super().__init__(f"Eventet kan max have en titel med længden {max_length} karakterer")

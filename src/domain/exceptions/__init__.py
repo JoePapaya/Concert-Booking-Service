@@ -10,10 +10,10 @@ from .event_exceptions import (
     EventAlreadyStartedError,
     EventHasBookingsError,
     EventNotFoundError,
+    EventTitleTooLongError,
     InvalidPriceError,
     InvalidTimeRangeError,
     SoldOutError,
-    EventTitleTooLongError
 )
 from .user_exceptions import (
     EmailAlreadyExistsError,
@@ -54,5 +54,5 @@ __all__ = [
     "VenueHasEventsError",
     "VenueNotFoundError",
     "VenueUnavailableError",
-    "EventTitleTooLongError"
+    "EventTitleTooLongError",
 ]

@@ -1,16 +1,12 @@
 from datetime import datetime
 
-from domain.exceptions import CapacityError, EmptyNameError, SoldOutError, EventTitleTooLongError
+from domain.exceptions import CapacityError, EmptyNameError, EventTitleTooLongError, SoldOutError
 from domain.value_objects import TicketPrice, TimeSlot
+
+MAX_TITLE_LENGTH = 200
 
 
 class Event:
-    """Entitet (og aggregate root for billetbeholdningen).
-
-    Eventet ejer invarianten `0 <= tickets_sold <= capacity`. Al ændring af antal solgte
-    billetter skal derfor ske gennem `reserve_tickets` / `release_tickets`.
-    """
-
     def __init__(
         self,
         id: int | None,
@@ -127,8 +123,8 @@ class Event:
     ) -> None:
         if not title or title.strip() == "":
             raise EmptyNameError(title)
-        if len(title) > 200:
-            raise EventTitleTooLongError(title)
+        if len(title) > MAX_TITLE_LENGTH:
+            raise EventTitleTooLongError(title, MAX_TITLE_LENGTH)
         if capacity < 1:
             raise CapacityError(capacity)
         time_slot = TimeSlot(start_time, end_time)  # validerer start < slut

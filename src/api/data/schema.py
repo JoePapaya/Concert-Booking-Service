@@ -1,10 +1,4 @@
-"""Pydantic-schemas (DTO'er) for request/response.
-
-Schemas er API'ets kontrakt og holdes adskilt fra domæne-entiteterne, så domænet kan
-ændres uden at bryde klienter (og omvendt). Requests bruger `extra="forbid"`, så
-ukendte felter (fx `"role": "admin"` ved oprettelse) afvises med 422 i stedet for at
-blive ignoreret - beskytter mod "mass assignment".
-"""
+"""Pydantic-schemas (DTO'er) for request/response"""
 
 from datetime import datetime
 from decimal import Decimal
@@ -14,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from domain.booking import MAX_TICKETS_PER_BOOKING, Booking
 from domain.enums import BookingStatus, UserRole
-from domain.event import Event
+from domain.event import MAX_TITLE_LENGTH, Event
 from domain.user import User
 from domain.venue import Venue
 
@@ -23,7 +17,7 @@ class RequestModel(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-Name = Annotated[str, Field(min_length=1, max_length=200)]
+Name = Annotated[str, Field(min_length=1, max_length=MAX_TITLE_LENGTH)]
 
 
 # --- Venues -----------------------------------------------------------------------
