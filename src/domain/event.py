@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from domain.exceptions import CapacityError, EmptyNameError, SoldOutError
+from domain.exceptions import CapacityError, EmptyNameError, SoldOutError, EventTitleTooLongError
 from domain.value_objects import TicketPrice, TimeSlot
 
 
@@ -127,6 +127,8 @@ class Event:
     ) -> None:
         if not title or title.strip() == "":
             raise EmptyNameError(title)
+        # if len.title > 200:
+        #     raise EventTitleTooLongError(title)
         if capacity < 1:
             raise CapacityError(capacity)
         time_slot = TimeSlot(start_time, end_time)  # validerer start < slut

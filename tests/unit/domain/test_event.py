@@ -3,7 +3,7 @@ from datetime import timedelta
 import pytest
 
 from domain.event import Event
-from domain.exceptions import CapacityError, EmptyNameError, InvalidTimeRangeError, SoldOutError
+from domain.exceptions import CapacityError, EmptyNameError, InvalidTimeRangeError, SoldOutError, EventTitleTooLongError
 from domain.value_objects import TicketPrice
 from tests.helpers import future, make_event
 
@@ -34,6 +34,17 @@ def test_event_requires_title():
     with pytest.raises(EmptyNameError):
         start = future()
         Event(None, " ", "", 1, start, start + timedelta(hours=1), TicketPrice(1), 10)
+
+def test_event_max_title_length():
+    with pytest.raises(EventTitleTooLongError):
+        start = future()
+        Event(None, "N" * 201, "Rock", 1, start, start + timedelta(hours=1), TicketPrice(1), 20)
+
+def test_event_precise_title_length():
+    start = future()
+    event = Event(None, "N" * 200, "Rock", 1, start, start + timedelta(hours=1), TicketPrice(1), 20)
+    assert len(event.title) == 200
+
 
 
 def test_end_time_must_be_after_start_time():

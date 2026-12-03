@@ -15,7 +15,7 @@ class DomainError(ValueError):
 
 
 class DomainValidationError(DomainError):
-    """Data overholder ikke domænets regler (fx tomt navn, negativ pris)."""
+    """Data overholder ikke domænets regler (fx tomt navn, negativ pris, for langt navn)."""
 
 
 class NotFoundError(DomainError):
