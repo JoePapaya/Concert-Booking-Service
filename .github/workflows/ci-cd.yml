@@ -219,7 +219,8 @@ jobs:
   publish:
     name: Push image (GHCR)
     needs: [build, k8s]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Kun main, og aldrig fra pull requests (push og manuel "Run workflow" er OK)
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
