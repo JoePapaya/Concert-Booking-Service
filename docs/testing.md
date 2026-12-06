@@ -105,10 +105,6 @@ CancelBookingUseCase(uow, clock=lambda: future(days=60)).execute(...)
 def test_protected_endpoints_reject_anonymous_requests(client, method, path, body): ...
 ```
 
-### Egenskabstest af algoritme
-`test_sweep_line_matches_naive_quadratic_algorithm` genererer 50 tilfældige sæt intervaller og
-sammenligner O(n log n)-algoritmen med den naive O(n²)-løsning (orakel).
-
 ### Samtidighedstests
 `test_concurrency.py` starter 15 tråde (synkroniseret med en `Barrier`, så de rammer databasen
 samtidig) mod et event med 3 billetter. Testen er verificeret ved at fjerne rækkelåsen

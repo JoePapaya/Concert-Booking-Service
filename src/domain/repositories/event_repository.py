@@ -35,6 +35,10 @@ class EventRepository(ABC):
     def exists_for_venue(self, venue_id: int) -> bool: ...
 
     @abstractmethod
+    def max_capacity_for_venue(self, venue_id: int) -> int:
+        """Kapaciteten på venue'ets største event (0 hvis der ingen events er)."""
+
+    @abstractmethod
     def add(self, event: Event) -> Event: ...
 
     @abstractmethod

@@ -1,10 +1,10 @@
-from application.authorization import require_role
-from application.exceptions import AuthorizationError
+from application.authorization import require_can_change_role, require_role
 from application.ports import PasswordHasher
 from application.unit_of_work import UnitOfWork
 from domain.entities.user import User
 from domain.enums import UserRole
 from domain.exceptions import EmailAlreadyExistsError
+from domain.value_objects import Email, Name, Password
 
 
 class RegisterUserUseCase:
@@ -16,15 +16,17 @@ class RegisterUserUseCase:
         self.password_hasher = password_hasher
 
     def execute(self, name: str, email: str, password: str) -> User:
-        email = User.normalize_email(email)
+        user_name = Name(name)
+        user_email = Email(email)
+        user_password = Password(password)
         with self.uow:
-            if self.uow.users.get_by_email(email) is not None:
-                raise EmailAlreadyExistsError(email)
+            if self.uow.users.get_by_email(user_email.value) is not None:
+                raise EmailAlreadyExistsError(user_email.value)
             user = User(
                 id=None,
-                name=name,
-                email=email,
-                password_hash=self.password_hasher.hash(password),
+                name=user_name,
+                email=user_email,
+                password_hash=self.password_hasher.hash(user_password),
                 role=UserRole.CUSTOMER,
             )
             user = self.uow.users.add(user)
@@ -47,10 +49,7 @@ class ChangeUserRoleUseCase:
         self.uow = uow
 
     def execute(self, actor: User, user_id: int, new_role: UserRole) -> User:
-        require_role(actor, UserRole.ADMIN)
-        if actor.id == user_id and new_role != UserRole.ADMIN:
-            # Forhindrer at den sidste admin ved en fejl låser sig selv ude.
-            raise AuthorizationError("Du kan ikke fjerne din egen admin-rolle")
+        require_can_change_role(actor, user_id, new_role)
         with self.uow:
             user = self.uow.users.get(user_id)
             user.change_role(new_role)
@@ -69,9 +68,9 @@ class EnsureAdminUseCase:
         self.password_hasher = password_hasher
 
     def execute(self, name: str, email: str, password: str) -> User:
-        email = User.normalize_email(email)
+        user_email = Email(email)
         with self.uow:
-            existing = self.uow.users.get_by_email(email)
+            existing = self.uow.users.get_by_email(user_email.value)
             if existing is not None:
                 if existing.role != UserRole.ADMIN:
                     existing.change_role(UserRole.ADMIN)
@@ -79,7 +78,13 @@ class EnsureAdminUseCase:
                     self.uow.commit()
                 return existing
             user = self.uow.users.add(
-                User(None, name, email, self.password_hasher.hash(password), UserRole.ADMIN)
+                User(
+                    None,
+                    Name(name),
+                    user_email,
+                    self.password_hasher.hash(Password(password)),
+                    UserRole.ADMIN,
+                )
             )
             self.uow.commit()
             return user

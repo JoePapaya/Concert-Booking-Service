@@ -72,7 +72,7 @@ def test_passwords_are_stored_hashed_with_bcrypt(client, uow):
         "/auth/register",
         json={"name": "A", "email": "a@example.com", "password": DEFAULT_PASSWORD},
     )
-    stored = uow.users.get_by_email("a@example.com").password_hash
+    stored = uow.users.get_by_email("a@example.com").password_hash.value
     assert stored != DEFAULT_PASSWORD
     assert stored.startswith("$2b$")
 

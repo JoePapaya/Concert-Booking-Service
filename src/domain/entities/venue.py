@@ -25,9 +25,30 @@ class Venue:
     def capacity(self) -> int:
         return self._capacity
 
-    def update(self, name: str, address: str, capacity: int) -> None:
-        """Opdaterer venue'et og validerer, at ændringerne overholder reglerne."""
+    def update(
+        self, name: str, address: str, capacity: int, largest_event_capacity: int = 0
+    ) -> None:
+        """Opdaterer venue'et og validerer, at ændringerne overholder reglerne.
+
+        `largest_event_capacity` er kapaciteten på det største event på venue'et (hentes
+        af use casen). Venue'et må ikke skrumpe, så et eksisterende event ikke længere passer.
+        """
+        if capacity < largest_event_capacity:
+            raise CapacityError(
+                capacity,
+                f"Kapaciteten ({capacity}) er mindre end et eksisterende events "
+                f"kapacitet ({largest_event_capacity})",
+            )
         self._validate_and_set(name, address, capacity)
+
+    def ensure_can_host(self, event_capacity: int) -> None:
+        """Et event kan ikke have flere pladser, end venue'et har."""
+        if event_capacity > self._capacity:
+            raise CapacityError(
+                event_capacity,
+                f"Eventets kapacitet ({event_capacity}) overstiger venue'ets kapacitet "
+                f"({self._capacity})",
+            )
 
     def _validate_and_set(self, name: str, address: str, capacity: int) -> None:
         if not name or name.strip() == "":

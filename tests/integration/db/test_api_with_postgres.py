@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.app import create_app
-from application.user_use_cases import EnsureAdminUseCase
+from application.use_cases.user import EnsureAdminUseCase
 from domain.enums import UserRole
 from tests.helpers import DEFAULT_PASSWORD, event_payload
 

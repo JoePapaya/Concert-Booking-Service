@@ -12,6 +12,7 @@ from api.container import Container
 from domain.entities.user import User
 from domain.enums import UserRole
 from domain.strategies.pris_beregner_strategi import StandardPrisStrategi
+from domain.value_objects import Email, Name, Password
 from infrastructure.config import Settings
 from infrastructure.sikkerhed.jwt_token import JwtTokenService
 from infrastructure.sikkerhed.password_hasher import BcryptPasswordHasher
@@ -48,7 +49,15 @@ def make_user(uow, hasher):
     ) -> User:
         counter["n"] += 1
         email = email or f"user{counter['n']}-{role.value}@example.com"
-        return uow.users.add(User(None, f"Test {role.value}", email, hasher.hash(password), role))
+        return uow.users.add(
+            User(
+                None,
+                Name(f"Test {role.value}"),
+                Email(email),
+                hasher.hash(Password(password)),
+                role,
+            )
+        )
 
     return _make
 

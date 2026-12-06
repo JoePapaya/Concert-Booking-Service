@@ -8,13 +8,21 @@ from domain.entities.booking import Booking
 from domain.entities.user import User
 from domain.enums import BookingStatus, UserRole
 from domain.exceptions import EventNotFoundError, VenueNotFoundError
+from domain.value_objects import (
+    BookingNumber,
+    Email,
+    Name,
+    PasswordHash,
+    TicketPrice,
+    TicketQuantity,
+)
 from infrastructure.exceptions import PersistenceConflictError
 from tests.helpers import future, make_event, make_venue
 
 
 def add_user(uow, email="kunde@example.com", role=UserRole.CUSTOMER) -> User:
     with uow:
-        user = uow.users.add(User(None, "Kunde", email, "hash", role))
+        user = uow.users.add(User(None, Name("Kunde"), Email(email), PasswordHash("hash"), role))
         uow.commit()
         return user
 
@@ -119,7 +127,15 @@ def test_booking_roundtrip_and_queries(pg_uow):
     venue, event = add_venue_and_event(pg_uow)
     with pg_uow:
         booking = pg_uow.bookings.add(
-            Booking(None, "BK-TEST0001", event.id, user.id, 2, Decimal("250"), future(days=0))
+            Booking(
+                None,
+                BookingNumber("BK-TEST0001"),
+                event.id,
+                user.id,
+                TicketQuantity(2),
+                TicketPrice(Decimal("250")),
+                future(days=0),
+            )
         )
         pg_uow.commit()
 
@@ -127,7 +143,7 @@ def test_booking_roundtrip_and_queries(pg_uow):
         assert pg_uow.bookings.find_active(user.id, event.id).id == booking.id
         assert pg_uow.bookings.has_active_for_event(event.id)
         loaded = pg_uow.bookings.get(booking.id)
-        loaded.cancel()
+        loaded.cancel(pg_uow.events.get(event.id), future(days=0))
         pg_uow.bookings.update(loaded)
         pg_uow.commit()
 
@@ -143,7 +159,15 @@ def test_database_enforces_single_active_booking_per_user_and_event(pg_uow):
     venue, event = add_venue_and_event(pg_uow)
 
     def booking(number):
-        return Booking(None, number, event.id, user.id, 1, Decimal(1), future(days=0))
+        return Booking(
+            None,
+            BookingNumber(number),
+            event.id,
+            user.id,
+            TicketQuantity(1),
+            TicketPrice(Decimal(1)),
+            future(days=0),
+        )
 
     with pg_uow:
         pg_uow.bookings.add(booking("BK-A"))

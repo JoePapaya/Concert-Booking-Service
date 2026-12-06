@@ -11,14 +11,14 @@ from api.data.schema import (
     UserResponse,
 )
 from api.dependencies import get_container, get_uow
-from application.auth_use_cases import (
+from application.unit_of_work import UnitOfWork
+from application.use_cases.auth import (
     LoginUseCase,
     LogoutUseCase,
     RefreshTokensUseCase,
     TokenPair,
 )
-from application.unit_of_work import UnitOfWork
-from application.user_use_cases import RegisterUserUseCase
+from application.use_cases.user import RegisterUserUseCase
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

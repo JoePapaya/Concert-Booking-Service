@@ -5,6 +5,7 @@ from application.ports import RefreshTokenRecord, RefreshTokenRepository
 from domain.entities.user import User
 from domain.exceptions import UserNotFoundError
 from domain.repositories.user_repository import UserRepository
+from domain.value_objects import Email, Name, PasswordHash
 from infrastructure.orm_models.refresh_token_orm import RefreshTokenModel
 from infrastructure.orm_models.user_orm import UserModel
 
@@ -12,9 +13,9 @@ from infrastructure.orm_models.user_orm import UserModel
 def to_domain(model: UserModel) -> User:
     return User(
         id=model.id,
-        name=model.name,
-        email=model.email,
-        password_hash=model.password_hash,
+        name=Name(model.name),
+        email=Email(model.email),
+        password_hash=PasswordHash(model.password_hash),
         role=model.role,
     )
 
@@ -33,7 +34,7 @@ class PostgresUserRepository(UserRepository):
         return to_domain(self._get_model(user_id))
 
     def get_by_email(self, email: str) -> User | None:
-        stmt = select(UserModel).where(UserModel.email == User.normalize_email(email))
+        stmt = select(UserModel).where(UserModel.email == Email.normalize(email))
         model = self.session.scalars(stmt).first()
         return to_domain(model) if model else None
 
@@ -43,7 +44,10 @@ class PostgresUserRepository(UserRepository):
 
     def add(self, user: User) -> User:
         model = UserModel(
-            name=user.name, email=user.email, password_hash=user.password_hash, role=user.role
+            name=user.name.value,
+            email=user.email.value,
+            password_hash=user.password_hash.value,
+            role=user.role,
         )
         self.session.add(model)
         self.session.flush()
@@ -51,9 +55,9 @@ class PostgresUserRepository(UserRepository):
 
     def update(self, user: User) -> User:
         model = self._get_model(user.id)
-        model.name = user.name
-        model.email = user.email
-        model.password_hash = user.password_hash
+        model.name = user.name.value
+        model.email = user.email.value
+        model.password_hash = user.password_hash.value
         model.role = user.role
         self.session.flush()
         return user

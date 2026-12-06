@@ -9,14 +9,18 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from domain.enums import UserRole
+from domain.value_objects import Password, PasswordHash
 
 
 class PasswordHasher(ABC):
     @abstractmethod
-    def hash(self, plain_password: str) -> str: ...
+    def hash(self, password: Password) -> PasswordHash:
+        """Hasher en adgangskode, der allerede overholder adgangskodepolitikken."""
 
     @abstractmethod
-    def verify(self, plain_password: str, password_hash: str) -> bool: ...
+    def verify(self, plain_password: str, password_hash: PasswordHash) -> bool:
+        """Tjekker et login-forsøg. Tager en rå streng: politikken gælder kun ved
+        oprettelse, og et login med en "svag" adgangskode skal blot give forkert login."""
 
 
 @dataclass(frozen=True)

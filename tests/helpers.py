@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from domain.entities.event import Event
 from domain.entities.venue import Venue
-from domain.value_objects import TicketPrice
+from domain.value_objects import TicketPrice, TimeSlot
 
 DEFAULT_PASSWORD = "Hemmelig-kode-123"
 
@@ -33,8 +33,7 @@ def make_event(
         title="Koncert",
         description="En god aften",
         venue_id=venue_id,
-        start_time=start,
-        end_time=start + timedelta(hours=duration_hours),
+        time_slot=TimeSlot(start, start + timedelta(hours=duration_hours)),
         ticket_price=TicketPrice(price),
         capacity=capacity,
         organizer_id=organizer_id,

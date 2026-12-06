@@ -8,7 +8,7 @@ from api.container import Container, build_production_container
 from api.error_handlers import register_error_handlers
 from api.middleware import RequestLoggingMiddleware, SecurityHeadersMiddleware
 from api.routers import auth, bookings, events, health, users, venues
-from application.user_use_cases import EnsureAdminUseCase
+from application.use_cases.user import EnsureAdminUseCase
 from infrastructure.exceptions import PersistenceConflictError
 
 logger = logging.getLogger("api")

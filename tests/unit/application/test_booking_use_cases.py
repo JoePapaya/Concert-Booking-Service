@@ -1,13 +1,13 @@
 import pytest
 
-from application.booking_use_cases import (
+from application.exceptions import AuthorizationError
+from application.use_cases.booking import (
     CancelBookingUseCase,
     ChangeBookingQuantityUseCase,
     CreateBookingUseCase,
     GetBookingUseCase,
     ListBookingsUseCase,
 )
-from application.exceptions import AuthorizationError
 from domain.booking_factory import BookingFactory
 from domain.enums import BookingStatus, UserRole
 from domain.exceptions import (
@@ -15,6 +15,7 @@ from domain.exceptions import (
     DuplicateBookingError,
     EventAlreadyStartedError,
     EventNotFoundError,
+    InvalidQuantityError,
     SoldOutError,
 )
 from domain.strategies.pris_beregner_strategi import StandardPrisStrategi
@@ -41,6 +42,13 @@ def test_create_booking_reserves_tickets_and_commits(uow, event, make_user, crea
     assert float(booking.total_price) == 600.0
     assert uow.events.get(event.id).available_tickets == 3
     assert uow.commit_count == 1
+
+
+@pytest.mark.parametrize("quantity", [0, 11])
+def test_invalid_quantity_does_not_reserve_tickets(uow, event, make_user, create_booking, quantity):
+    with pytest.raises(InvalidQuantityError):
+        create_booking.execute(make_user(), event.id, quantity=quantity)
+    assert uow.events.get(event.id).tickets_sold == 0
 
 
 def test_booking_unknown_event_raises_not_found(make_user, create_booking):
@@ -117,7 +125,7 @@ def test_change_quantity_beyond_capacity_changes_nothing(uow, event, make_user, 
     booking = create_booking.execute(customer, event.id, quantity=2)
     with pytest.raises(SoldOutError):
         ChangeBookingQuantityUseCase(uow).execute(customer, booking.id, 9)
-    assert uow.bookings.get(booking.id).quantity == 2
+    assert uow.bookings.get(booking.id).quantity.value == 2
     assert uow.events.get(event.id).tickets_sold == 2
 
 

@@ -53,7 +53,6 @@ class JwtTokenService(TokenService):
             payload = jwt.decode(
                 token,
                 self.secret_key,
-                # Algoritmen låses eksplicit - forhindrer "alg=none"/algoritme-forvirring.
                 algorithms=[self.algorithm],
                 issuer=ISSUER,
                 options={"require": ["exp", "iat", "sub", "jti", "type", "iss"]},

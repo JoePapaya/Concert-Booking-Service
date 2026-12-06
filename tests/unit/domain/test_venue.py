@@ -61,3 +61,19 @@ def test_update_validates_and_keeps_old_values_on_error():
 def test_entities_are_compared_by_identity_not_attributes():
     assert Venue(1, "A", "Vej", 10) == Venue(1, "B", "Anden vej", 20)
     assert Venue(1, "A", "Vej", 10) != Venue(2, "A", "Vej", 10)
+
+
+def test_venue_can_host_event_up_to_its_capacity():
+    venue = Venue(id=1, name="Vega", address="Enghavevej 40", capacity=100)
+    venue.ensure_can_host(100)
+    with pytest.raises(CapacityError):
+        venue.ensure_can_host(101)
+
+
+def test_venue_cannot_shrink_below_its_largest_event():
+    venue = Venue(id=1, name="Vega", address="Enghavevej 40", capacity=100)
+    with pytest.raises(CapacityError):
+        venue.update("Vega", "Enghavevej 40", 50, largest_event_capacity=80)
+    assert venue.capacity == 100  # uændret
+    venue.update("Vega", "Enghavevej 40", 80, largest_event_capacity=80)
+    assert venue.capacity == 80

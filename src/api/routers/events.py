@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, Query, status
 from api.container import Container
 from api.data.schema import EventCreateRequest, EventResponse
 from api.dependencies import Pagination, get_container, get_uow, require_roles
-from application.event_use_cases import (
+from application.unit_of_work import UnitOfWork
+from application.use_cases.event import (
     CreateEventUseCase,
     DeleteEventUseCase,
     EventData,
@@ -13,7 +14,6 @@ from application.event_use_cases import (
     ListEventsUseCase,
     UpdateEventUseCase,
 )
-from application.unit_of_work import UnitOfWork
 from domain.entities.user import User
 from domain.enums import UserRole
 

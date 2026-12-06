@@ -7,10 +7,10 @@ from domain.exceptions import (
     CapacityError,
     EmptyNameError,
     EventTitleTooLongError,
-    InvalidTimeRangeError,
+    PastDateError,
     SoldOutError,
 )
-from domain.value_objects import TicketPrice
+from domain.value_objects import TicketPrice, TimeSlot
 from tests.helpers import future, make_event
 
 
@@ -21,8 +21,7 @@ def test_should_create_event_with_correct_attributes():
         title="DJ Heartstring",
         description="Eurodance live i København",
         venue_id=10,
-        start_time=start_time,
-        end_time=start_time + timedelta(hours=4),
+        time_slot=TimeSlot(start_time, start_time + timedelta(hours=4)),
         ticket_price=TicketPrice(250),
         capacity=500,
     )
@@ -39,25 +38,29 @@ def test_should_create_event_with_correct_attributes():
 def test_event_requires_title():
     with pytest.raises(EmptyNameError):
         start = future()
-        Event(None, " ", "", 1, start, start + timedelta(hours=1), TicketPrice(1), 10)
+        Event(None, " ", "", 1, TimeSlot(start, start + timedelta(hours=1)), TicketPrice(1), 10)
 
 
 def test_event_max_title_length():
     with pytest.raises(EventTitleTooLongError):
         start = future()
-        Event(None, "N" * 201, "Rock", 1, start, start + timedelta(hours=1), TicketPrice(1), 20)
+        Event(
+            None,
+            "N" * 201,
+            "Rock",
+            1,
+            TimeSlot(start, start + timedelta(hours=1)),
+            TicketPrice(1),
+            20,
+        )
 
 
 def test_event_precise_title_length():
     start = future()
-    event = Event(None, "N" * 200, "Rock", 1, start, start + timedelta(hours=1), TicketPrice(1), 20)
+    event = Event(
+        None, "N" * 200, "Rock", 1, TimeSlot(start, start + timedelta(hours=1)), TicketPrice(1), 20
+    )
     assert len(event.title) == MAX_TITLE_LENGTH
-
-
-def test_end_time_must_be_after_start_time():
-    start = future()
-    with pytest.raises(InvalidTimeRangeError):
-        Event(None, "Koncert", "", 1, start, start, TicketPrice(100), 10)
 
 
 def test_reserve_tickets_reduces_availability():
@@ -91,10 +94,10 @@ def test_capacity_cannot_be_reduced_below_tickets_sold():
             event.title,
             event.description,
             event.venue_id,
-            event.start_time,
-            event.end_time,
+            event.time_slot,
             event.ticket_price,
             capacity=5,
+            now=future(days=0),
         )
 
 
@@ -102,3 +105,65 @@ def test_has_started():
     event = make_event(start=future(days=1))
     assert not event.has_started(future(days=0))
     assert event.has_started(future(days=2))
+
+
+# --- Nye events og flytning må ikke ligge i fortiden ---------------------------------
+def _create(start):
+    return Event.create(
+        title="Koncert",
+        description="",
+        venue_id=1,
+        time_slot=TimeSlot(start, start + timedelta(hours=2)),
+        ticket_price=TicketPrice(100),
+        capacity=10,
+        organizer_id=1,
+        now=future(days=0),
+    )
+
+
+def test_create_rejects_event_in_the_past():
+    with pytest.raises(PastDateError):
+        _create(future(days=-1))
+
+
+def test_create_accepts_future_event():
+    event = _create(future(days=10))
+    assert event.id is None
+    assert event.organizer_id == 1
+
+
+def test_constructor_still_allows_past_events_loaded_from_storage():
+    event = make_event(start=future(days=-10))
+    assert event.has_started(future(days=0))
+
+
+def _update_start(event, new_start, now):
+    event.update(
+        event.title,
+        event.description,
+        event.venue_id,
+        TimeSlot(new_start, new_start + timedelta(hours=2)),
+        event.ticket_price,
+        event.capacity,
+        now=now,
+    )
+
+
+def test_update_cannot_move_event_into_the_past():
+    event = make_event(start=future(days=10))
+    with pytest.raises(PastDateError):
+        _update_start(event, future(days=-1), now=future(days=0))
+
+
+def test_update_of_started_event_is_allowed_if_start_is_unchanged():
+    event = make_event(start=future(days=-1))
+    event.update(
+        "Ny titel",
+        event.description,
+        event.venue_id,
+        event.time_slot,
+        event.ticket_price,
+        event.capacity,
+        now=future(days=0),
+    )
+    assert event.title == "Ny titel"

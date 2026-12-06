@@ -23,6 +23,7 @@ from application.unit_of_work import UnitOfWork
 from domain.clock import Clock, utc_now
 from domain.entities.user import User
 from domain.exceptions import UserNotFoundError
+from domain.value_objects import Email, Password, PasswordHash
 
 
 @dataclass(frozen=True)
@@ -56,18 +57,18 @@ class LoginUseCase:
         self.password_hasher = password_hasher
         self.token_service = token_service
         self.clock = clock
-        self._dummy_hash: str | None = None
+        self._dummy_hash: PasswordHash | None = None
 
     def _verify_dummy(self, password: str) -> None:
         """Bruges når e-mailen ikke findes, så svartiden er den samme som ved forkert
         adgangskode. Forhindrer bruger-enumeration via timing-angreb (OWASP A07)."""
         if self._dummy_hash is None:
-            self._dummy_hash = self.password_hasher.hash("dummy-password-for-timing")
+            self._dummy_hash = self.password_hasher.hash(Password("dummy-password-for-timing"))
         self.password_hasher.verify(password, self._dummy_hash)
 
     def execute(self, email: str, password: str) -> TokenPair:
         with self.uow:
-            user = self.uow.users.get_by_email(User.normalize_email(email))
+            user = self.uow.users.get_by_email(Email.normalize(email))
             if user is None:
                 self._verify_dummy(password)
                 raise AuthenticationError()

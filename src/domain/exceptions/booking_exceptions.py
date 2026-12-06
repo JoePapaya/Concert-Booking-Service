@@ -42,3 +42,9 @@ class BookingAlreadyCancelledError(ConflictError):
     def __init__(self, booking_id: int):
         self.booking_id = booking_id
         super().__init__(f"Booking {booking_id} er allerede annulleret")
+
+
+class InvalidBookingNumberError(DomainValidationError):
+    def __init__(self, invalid_number: str):
+        self.invalid_number = invalid_number
+        super().__init__(f"Bookingnummeret ({invalid_number}) har et ugyldigt format")

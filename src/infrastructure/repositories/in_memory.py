@@ -21,6 +21,7 @@ from domain.repositories.booking_repository import BookingRepository
 from domain.repositories.event_repository import EventRepository
 from domain.repositories.user_repository import UserRepository
 from domain.repositories.venue_repository import VenueRepository
+from domain.value_objects import Email
 
 
 def _assign_id(entity, new_id: int) -> None:
@@ -116,6 +117,12 @@ class InMemoryEventRepository(EventRepository):
     def exists_for_venue(self, venue_id: int) -> bool:
         return any(e.venue_id == venue_id for e in self._store.items.values())
 
+    def max_capacity_for_venue(self, venue_id: int) -> int:
+        return max(
+            (e.capacity for e in self._store.items.values() if e.venue_id == venue_id),
+            default=0,
+        )
+
     def add(self, event: Event) -> Event:
         return self._store.add(event)
 
@@ -178,8 +185,8 @@ class InMemoryUserRepository(UserRepository):
             raise UserNotFoundError(user_id) from None
 
     def get_by_email(self, email: str) -> User | None:
-        normalized = User.normalize_email(email)
-        return next((u for u in self._store.items.values() if u.email == normalized), None)
+        normalized = Email.normalize(email)
+        return next((u for u in self._store.items.values() if u.email.value == normalized), None)
 
     def list(self, limit: int = 50, offset: int = 0) -> list[User]:
         return self._store.page(

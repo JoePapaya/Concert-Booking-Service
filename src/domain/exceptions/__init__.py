@@ -3,6 +3,7 @@ from .booking_exceptions import (
     BookingAlreadyCancelledError,
     BookingNotFoundError,
     DuplicateBookingError,
+    InvalidBookingNumberError,
     InvalidQuantityError,
     PastDateError,
 )
@@ -20,6 +21,7 @@ from .user_exceptions import (
     EmptyNameError,
     InvalidEmailError,
     UserNotFoundError,
+    WeakPasswordError,
 )
 from .venue_exceptions import (
     CapacityError,
@@ -43,6 +45,7 @@ __all__ = [
     "EventAlreadyStartedError",
     "EventHasBookingsError",
     "EventNotFoundError",
+    "InvalidBookingNumberError",
     "InvalidEmailError",
     "InvalidPriceError",
     "InvalidQuantityError",
@@ -54,5 +57,6 @@ __all__ = [
     "VenueHasEventsError",
     "VenueNotFoundError",
     "VenueUnavailableError",
+    "WeakPasswordError",
     "EventTitleTooLongError",
 ]

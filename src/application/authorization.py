@@ -27,3 +27,17 @@ def require_event_manager(actor: User, event: Event) -> None:
 
 def can_access_booking(actor: User, booking_user_id: int) -> bool:
     return actor.role == UserRole.ADMIN or actor.id == booking_user_id
+
+
+def require_can_book_for(actor: User, target_user_id: int) -> None:
+    """Man må booke til sig selv; kun admin må oprette bookinger på vegne af andre."""
+    if target_user_id != actor.id and actor.role != UserRole.ADMIN:
+        raise AuthorizationError("Du kan kun oprette bookinger til dig selv")
+
+
+def require_can_change_role(actor: User, target_user_id: int, new_role: UserRole) -> None:
+    """Kun admin må ændre roller - og en admin må ikke fjerne sin egen admin-rolle,
+    så den sidste admin ikke ved en fejl låser sig selv ude."""
+    require_role(actor, UserRole.ADMIN)
+    if actor.id == target_user_id and new_role != UserRole.ADMIN:
+        raise AuthorizationError("Du kan ikke fjerne din egen admin-rolle")

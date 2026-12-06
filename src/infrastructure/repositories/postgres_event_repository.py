@@ -1,12 +1,12 @@
 from datetime import datetime
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from domain.entities.event import Event
 from domain.exceptions import EventNotFoundError
 from domain.repositories.event_repository import EventRepository
-from domain.value_objects import TicketPrice
+from domain.value_objects import TicketPrice, TimeSlot
 from infrastructure.orm_models.event_orm import EventModel
 
 
@@ -16,8 +16,7 @@ def to_domain(model: EventModel) -> Event:
         title=model.title,
         description=model.description,
         venue_id=model.venue_id,
-        start_time=model.start_time,
-        end_time=model.end_time,
+        time_slot=TimeSlot(model.start_time, model.end_time),
         ticket_price=TicketPrice(model.ticket_price),
         capacity=model.capacity,
         organizer_id=model.organizer_id,
@@ -89,6 +88,13 @@ class PostgresEventRepository(EventRepository):
 
     def exists_for_venue(self, venue_id: int) -> bool:
         return bool(self.session.scalar(select(exists().where(EventModel.venue_id == venue_id))))
+
+    def max_capacity_for_venue(self, venue_id: int) -> int:
+        # Én aggregeret forespørgsel (MAX) i stedet for at hente alle events ind i Python.
+        stmt = select(func.coalesce(func.max(EventModel.capacity), 0)).where(
+            EventModel.venue_id == venue_id
+        )
+        return int(self.session.scalar(stmt))
 
     def add(self, event: Event) -> Event:
         model = EventModel()

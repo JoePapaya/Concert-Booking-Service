@@ -2,15 +2,15 @@ from datetime import timedelta
 
 import pytest
 
-from application.booking_use_cases import CreateBookingUseCase
-from application.event_use_cases import (
+from application.exceptions import AuthorizationError
+from application.use_cases.booking import CreateBookingUseCase
+from application.use_cases.event import (
     CreateEventUseCase,
     DeleteEventUseCase,
     EventData,
     ListEventsUseCase,
     UpdateEventUseCase,
 )
-from application.exceptions import AuthorizationError
 from domain.booking_factory import BookingFactory
 from domain.enums import UserRole
 from domain.exceptions import (

@@ -14,7 +14,7 @@ To intervaller `[a, b)` og `[c, d)` overlapper præcis når:
 a < d  OG  c < b
 ```
 
-Det er implementeret i `TimeSlot.overlaps` (`src/domain/value_objects.py`) og er **O(1)**.
+Det er implementeret i `TimeSlot.overlaps` (`src/domain/value_objects/time_slot.py`) og er **O(1)**.
 
 Bevisskitse: intervallerne overlapper *ikke* hvis og kun hvis det ene ligger helt før det andet,
 dvs. `b ≤ c` eller `d ≤ a`. Negationen (De Morgan) giver `b > c` og `d > a`.
@@ -61,39 +61,6 @@ med det sammensatte B-tree-indeks `ix_events_venue_start (venue_id, start_time)`
 Domænefunktionen `find_overlapping` kører bagefter på de få kandidater fra databasen og
 træffer den endelige afgørelse – så reglen er defineret ét sted (domænet), mens databasen
 blot gør søgningen hurtig.
-
-### 1c. Alle konflikter blandt n events: sweep line – O(n log n + k)
-
-`find_all_conflicts` finder *alle* par af overlappende intervaller (fx til en rapport over
-dobbeltbookinger eller ved import af mange events).
-
-**Naiv løsning:** sammenlign alle par → n(n−1)/2 sammenligninger = **O(n²)**.
-
-**Sweep line:**
-
-```python
-ordered = sorted(slots, key=start)  # O(n log n)
-active = []  # min-heap over sluttider
-for id, slot in ordered:
-    while active and active[0].end <= slot.start:
-        heappop(active)  # interval er slut - fjern
-    conflicts += [(other, id) for other in active]  # alle aktive overlapper
-    heappush(active, (slot.end, id))  # O(log n)
-```
-
-| Trin | Kompleksitet |
-|---|---|
-| Sortering | O(n log n) |
-| Hvert interval pushes og poppes højst én gang | O(n log n) samlet |
-| Rapportering af konflikter | O(k) |
-| **I alt** | **O(n log n + k)** tid, **O(n)** plads |
-
-k er antallet af konflikter i outputtet. Er der ingen eller få konflikter, er algoritmen
-væsentligt hurtigere end O(n²). I værste fald (alle overlapper alle) er k = O(n²), og ingen
-algoritme kan gøre det bedre, fordi outputtet selv har den størrelse (*output-sensitiv* algoritme).
-
-**Korrekthed** er testet med en egenskabstest (`test_sweep_line_matches_naive_quadratic_algorithm`):
-50 tilfældige sæt af 30 intervaller, hvor resultatet sammenlignes med den naive O(n²)-løsning.
 
 ## 2. Kapacitetstjek (oversalg)
 

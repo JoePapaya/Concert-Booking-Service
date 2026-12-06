@@ -1,5 +1,4 @@
-from application.authorization import can_access_booking
-from application.exceptions import AuthorizationError
+from application.authorization import can_access_booking, require_can_book_for
 from application.unit_of_work import UnitOfWork
 from domain.booking_factory import BookingFactory
 from domain.clock import Clock, utc_now
@@ -9,8 +8,8 @@ from domain.enums import UserRole
 from domain.exceptions import (
     BookingNotFoundError,
     DuplicateBookingError,
-    EventAlreadyStartedError,
 )
+from domain.value_objects import TicketQuantity
 
 
 def _get_accessible_booking(uow: UnitOfWork, actor: User, booking_id: int) -> Booking:
@@ -30,13 +29,8 @@ class CreateBookingUseCase:
     def execute(
         self, actor: User, event_id: int, quantity: int = 1, user_id: int | None = None
     ) -> Booking:
-        # Kun admin må oprette bookinger på vegne af andre brugere.
-        if user_id is not None and user_id != actor.id:
-            if actor.role != UserRole.ADMIN:
-                raise AuthorizationError("Du kan kun oprette bookinger til dig selv")
-            target_user_id = user_id
-        else:
-            target_user_id = actor.id
+        target_user_id = user_id if user_id is not None else actor.id
+        require_can_book_for(actor, target_user_id)
 
         with self.uow:
             if target_user_id != actor.id:
@@ -48,7 +42,9 @@ class CreateBookingUseCase:
             if self.uow.bookings.find_active(target_user_id, event_id) is not None:
                 raise DuplicateBookingError(target_user_id, event_id)
 
-            booking = self.booking_factory.create_booking(event, target_user_id, quantity)
+            booking = self.booking_factory.create_booking(
+                event, target_user_id, TicketQuantity(quantity)
+            )
             booking = self.uow.bookings.add(booking)
             self.uow.events.update(event)
             self.uow.commit()
@@ -83,16 +79,8 @@ class ChangeBookingQuantityUseCase:
         with self.uow:
             booking = _get_accessible_booking(self.uow, actor, booking_id)
             event = self.uow.events.get_for_update(booking.assigned_event)
-            if event.has_started(self.clock()):
-                raise EventAlreadyStartedError(event.id)
-
-            Booking.validate_quantity(new_quantity)
-            delta = new_quantity - booking.quantity
-            if delta > 0:
-                event.reserve_tickets(delta)  # kaster SoldOutError før noget ændres
-            booking.change_quantity(new_quantity)
-            if delta < 0:
-                event.release_tickets(-delta)
+            # Domænet afgør det hele: startet? annulleret? udsolgt? + justering af beholdning.
+            booking.change_quantity(TicketQuantity(new_quantity), event, self.clock())
 
             self.uow.bookings.update(booking)
             self.uow.events.update(event)
@@ -109,11 +97,9 @@ class CancelBookingUseCase:
         with self.uow:
             booking = _get_accessible_booking(self.uow, actor, booking_id)
             event = self.uow.events.get_for_update(booking.assigned_event)
-            if event.has_started(self.clock()) and actor.role != UserRole.ADMIN:
-                raise EventAlreadyStartedError(event.id)
-
-            booking.cancel()
-            event.release_tickets(booking.quantity)
+            # Use casen afgør kun *hvem* der må annullere efter start (adgang);
+            # domænet afgør resten og frigiver billetterne.
+            booking.cancel(event, self.clock(), allow_after_start=actor.role == UserRole.ADMIN)
 
             self.uow.bookings.update(booking)
             self.uow.events.update(event)

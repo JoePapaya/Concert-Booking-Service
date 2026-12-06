@@ -2,14 +2,14 @@ from datetime import timedelta
 
 import pytest
 
-from application.auth_use_cases import (
+from application.exceptions import AuthenticationError, InvalidTokenError
+from application.use_cases.auth import (
     AuthenticateUseCase,
     LoginUseCase,
     LogoutUseCase,
     RefreshTokensUseCase,
 )
-from application.exceptions import AuthenticationError, InvalidTokenError
-from application.user_use_cases import (
+from application.use_cases.user import (
     ChangeUserRoleUseCase,
     EnsureAdminUseCase,
     RegisterUserUseCase,
@@ -27,8 +27,8 @@ def login(uow, hasher, token_service):
 def test_register_hashes_password_and_forces_customer_role(uow, hasher):
     user = RegisterUserUseCase(uow, hasher).execute("Anna", "Anna@Example.com", "Kode-12345")
     assert user.role == UserRole.CUSTOMER
-    assert user.email == "anna@example.com"
-    assert user.password_hash != "Kode-12345"
+    assert user.email.value == "anna@example.com"
+    assert user.password_hash.value != "Kode-12345"
     assert hasher.verify("Kode-12345", user.password_hash)
 
 

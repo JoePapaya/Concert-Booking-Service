@@ -6,9 +6,9 @@ from fastapi import Depends, Query, Request
 from fastapi.security import OAuth2PasswordBearer
 
 from api.container import Container
-from application.auth_use_cases import AuthenticateUseCase
 from application.authorization import require_role
 from application.unit_of_work import UnitOfWork
+from application.use_cases.auth import AuthenticateUseCase
 from domain.entities.user import User
 from domain.enums import UserRole
 

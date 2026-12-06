@@ -1,15 +1,13 @@
-import re
-
 from domain.enums import UserRole
-from domain.exceptions import EmptyNameError, InvalidEmailError
-
-# Enkel, bevidst "rummelig" kontrol. Den grundige validering sker i API-laget (EmailStr),
-# domænet sikrer blot invarianten "en bruger har altid en plausibel e-mail".
-_EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+from domain.value_objects import Email, Name, PasswordHash
 
 
 class User:
     """Entitet: en bruger af systemet.
+
+    Reglerne for de enkelte værdier ligger i value objects (`Name`, `Email`,
+    `PasswordHash`), så en User kun kan oprettes med allerede gyldige værdier.
+    Entiteten selv håndterer identitet, rolle og tilstandsændringer.
 
     Bemærk at domænet kun kender til *hashet* adgangskode - aldrig klartekst.
     """
@@ -17,30 +15,31 @@ class User:
     def __init__(
         self,
         id: int | None,
-        name: str,
-        email: str,
-        password_hash: str,
+        name: Name,
+        email: Email,
+        password_hash: PasswordHash,
         role: UserRole = UserRole.CUSTOMER,
     ):
         self._id = id
+        self._name = name
+        self._email = email
         self._password_hash = password_hash
         self._role = UserRole(role)
-        self._validate_and_set(name, email)
 
     @property
     def id(self) -> int | None:
         return self._id
 
     @property
-    def name(self) -> str:
+    def name(self) -> Name:
         return self._name
 
     @property
-    def email(self) -> str:
+    def email(self) -> Email:
         return self._email
 
     @property
-    def password_hash(self) -> str:
+    def password_hash(self) -> PasswordHash:
         return self._password_hash
 
     @property
@@ -51,27 +50,15 @@ class User:
     def is_admin(self) -> bool:
         return self._role == UserRole.ADMIN
 
-    def update(self, name: str, email: str) -> None:
-        self._validate_and_set(name, email)
+    def update(self, name: Name, email: Email) -> None:
+        self._name = name
+        self._email = email
 
     def change_role(self, new_role: UserRole) -> None:
         self._role = UserRole(new_role)
 
-    def change_password_hash(self, new_hash: str) -> None:
+    def change_password_hash(self, new_hash: PasswordHash) -> None:
         self._password_hash = new_hash
-
-    @staticmethod
-    def normalize_email(email: str) -> str:
-        return email.strip().lower()
-
-    def _validate_and_set(self, name: str, email: str) -> None:
-        if not name or name.strip() == "":
-            raise EmptyNameError(name)
-        if not email or not _EMAIL_PATTERN.match(email.strip()):
-            raise InvalidEmailError(email)
-
-        self._name = name.strip()
-        self._email = self.normalize_email(email)
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, User):
@@ -85,4 +72,4 @@ class User:
 
     def __repr__(self) -> str:
         # Password-hash udelades bevidst fra repr, så den ikke havner i logs.
-        return f"User(id={self._id!r}, email={self._email!r}, role={self._role})"
+        return f"User(id={self._id!r}, email={self._email.value!r}, role={self._role})"

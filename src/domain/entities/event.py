@@ -1,6 +1,12 @@
 from datetime import datetime
 
-from domain.exceptions import CapacityError, EmptyNameError, EventTitleTooLongError, SoldOutError
+from domain.exceptions import (
+    CapacityError,
+    EmptyNameError,
+    EventTitleTooLongError,
+    PastDateError,
+    SoldOutError,
+)
 from domain.value_objects import TicketPrice, TimeSlot
 
 MAX_TITLE_LENGTH = 200
@@ -13,8 +19,7 @@ class Event:
         title: str,
         description: str,
         venue_id: int,
-        start_time: datetime,
-        end_time: datetime,
+        time_slot: TimeSlot,
         ticket_price: TicketPrice,
         capacity: int,
         organizer_id: int | None = None,
@@ -23,12 +28,40 @@ class Event:
         self._id = id
         self._organizer_id = organizer_id
         self._tickets_sold = 0
-        self._validate_and_set(
-            title, description, venue_id, start_time, end_time, ticket_price, capacity
-        )
+        self._validate_and_set(title, description, venue_id, time_slot, ticket_price, capacity)
         if tickets_sold < 0 or tickets_sold > capacity:
             raise CapacityError(capacity, f"Antal solgte billetter ({tickets_sold}) er ugyldigt")
         self._tickets_sold = tickets_sold
+
+    @classmethod
+    def create(
+        cls,
+        title: str,
+        description: str,
+        venue_id: int,
+        time_slot: TimeSlot,
+        ticket_price: TicketPrice,
+        capacity: int,
+        organizer_id: int | None,
+        now: datetime,
+    ) -> Event:
+        """Opretter et NYT event. Et nyt event må ikke starte i fortiden.
+
+        Konstruktøren håndhæver bevidst ikke den regel, fordi den også bruges til at
+        genskabe eksisterende events fra databasen - og de må gerne ligge i fortiden.
+        """
+        if time_slot.start <= now:
+            raise PastDateError(time_slot.start)
+        return cls(
+            id=None,
+            title=title,
+            description=description,
+            venue_id=venue_id,
+            time_slot=time_slot,
+            ticket_price=ticket_price,
+            capacity=capacity,
+            organizer_id=organizer_id,
+        )
 
     # --- Properties -------------------------------------------------------------
     @property
@@ -96,28 +129,29 @@ class Event:
         title: str,
         description: str,
         venue_id: int,
-        start_time: datetime,
-        end_time: datetime,
+        time_slot: TimeSlot,
         ticket_price: TicketPrice,
         capacity: int,
+        now: datetime,
     ) -> None:
+        """Opdaterer eventet. Flyttes starttidspunktet, må det nye ikke ligge i fortiden
+        (et event der allerede er startet, kan stadig få rettet fx titel)."""
+        if time_slot.start != self.start_time and time_slot.start <= now:
+            raise PastDateError(time_slot.start)
         if capacity < self._tickets_sold:
             raise CapacityError(
                 capacity,
                 f"Kapaciteten ({capacity}) kan ikke være lavere end antal solgte "
                 f"billetter ({self._tickets_sold})",
             )
-        self._validate_and_set(
-            title, description, venue_id, start_time, end_time, ticket_price, capacity
-        )
+        self._validate_and_set(title, description, venue_id, time_slot, ticket_price, capacity)
 
     def _validate_and_set(
         self,
         title: str,
         description: str,
         venue_id: int,
-        start_time: datetime,
-        end_time: datetime,
+        time_slot: TimeSlot,
         ticket_price: TicketPrice,
         capacity: int,
     ) -> None:
@@ -127,7 +161,6 @@ class Event:
             raise EventTitleTooLongError(title, MAX_TITLE_LENGTH)
         if capacity < 1:
             raise CapacityError(capacity)
-        time_slot = TimeSlot(start_time, end_time)  # validerer start < slut
 
         self._title = title.strip()
         self._description = description

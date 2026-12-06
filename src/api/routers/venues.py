@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, status
 from api.data.schema import VenueCreateRequest, VenueResponse
 from api.dependencies import Pagination, get_uow, require_roles
 from application.unit_of_work import UnitOfWork
-from application.venue_use_cases import (
+from application.use_cases.venue import (
     CreateVenueUseCase,
     DeleteVenueUseCase,
     GetVenueUseCase,

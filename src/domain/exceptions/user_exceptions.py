@@ -23,3 +23,15 @@ class EmailAlreadyExistsError(ConflictError):
     def __init__(self, email: str):
         self.email = email
         super().__init__("En bruger med denne e-mail findes allerede")
+
+
+class WeakPasswordError(DomainValidationError):
+    """Adgangskoden overholder ikke adgangskodepolitikken.
+
+    Bemærk: selve adgangskoden gemmes bevidst IKKE på exception'en eller i beskeden,
+    så den aldrig kan havne i logs eller fejlsvar.
+    """
+
+    def __init__(self, reason: str):
+        self.reason = reason
+        super().__init__(reason)

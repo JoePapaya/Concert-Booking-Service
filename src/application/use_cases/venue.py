@@ -3,7 +3,7 @@ from application.unit_of_work import UnitOfWork
 from domain.entities.user import User
 from domain.entities.venue import Venue
 from domain.enums import UserRole
-from domain.exceptions import CapacityError, VenueHasEventsError
+from domain.exceptions import VenueHasEventsError
 
 
 class CreateVenueUseCase:
@@ -45,17 +45,8 @@ class UpdateVenueUseCase:
         require_role(actor, UserRole.ADMIN)
         with self.uow:
             venue = self.uow.venues.get(venue_id)
-            largest_event = max(
-                (e.capacity for e in self.uow.events.list(limit=10_000, venue_id=venue_id)),
-                default=0,
-            )
-            if capacity < largest_event:
-                raise CapacityError(
-                    capacity,
-                    f"Kapaciteten ({capacity}) er mindre end et eksisterende events "
-                    f"kapacitet ({largest_event})",
-                )
-            venue.update(name, address, capacity)
+            largest_event = self.uow.events.max_capacity_for_venue(venue_id)
+            venue.update(name, address, capacity, largest_event_capacity=largest_event)
             self.uow.venues.update(venue)
             self.uow.commit()
             return venue

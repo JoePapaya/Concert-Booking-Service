@@ -1,7 +1,7 @@
 import pytest
 
 from application.exceptions import AuthorizationError
-from application.venue_use_cases import (
+from application.use_cases.venue import (
     CreateVenueUseCase,
     DeleteVenueUseCase,
     ListVenuesUseCase,

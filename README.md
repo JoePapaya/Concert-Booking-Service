@@ -77,7 +77,7 @@ poetry run pip-audit                                          # kendte sårbarhe
 src/
 ├── domain/           # Entiteter, value objects, forretningsregler, repository-interfaces (ingen frameworks)
 │   ├── strategies/   # Strategy pattern: prisberegning
-│   ├── availability.py   # Interval-overlap-algoritmer (O(n) og O(n log n) sweep line)
+│   ├── availability.py   # Interval-overlap-tjek for venues (O(n))
 │   └── booking_factory.py
 ├── application/      # Use cases, Unit of Work-interface, porte, autorisationsregler
 ├── infrastructure/   # SQLAlchemy, repositories (Postgres + in-memory), bcrypt, JWT, config

@@ -3,14 +3,14 @@ from fastapi import APIRouter, Depends, status
 from api.container import Container
 from api.data.schema import BookingCreateRequest, BookingResponse, BookingUpdateRequest
 from api.dependencies import Pagination, get_container, get_current_user, get_uow
-from application.booking_use_cases import (
+from application.unit_of_work import UnitOfWork
+from application.use_cases.booking import (
     CancelBookingUseCase,
     ChangeBookingQuantityUseCase,
     CreateBookingUseCase,
     GetBookingUseCase,
     ListBookingsUseCase,
 )
-from application.unit_of_work import UnitOfWork
 from domain.entities.user import User
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])

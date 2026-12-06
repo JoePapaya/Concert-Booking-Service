@@ -8,12 +8,9 @@ from domain.availability import find_overlapping
 from domain.clock import Clock, ensure_utc, utc_now
 from domain.entities.event import Event
 from domain.entities.user import User
-from domain.entities.venue import Venue
 from domain.enums import UserRole
 from domain.exceptions import (
-    CapacityError,
     EventHasBookingsError,
-    PastDateError,
     VenueUnavailableError,
 )
 from domain.value_objects import TicketPrice, TimeSlot
@@ -30,14 +27,6 @@ class EventData:
     end_time: datetime
     ticket_price: Decimal | float
     capacity: int | None = None  # None = brug venue'ets kapacitet
-
-
-def _check_venue_capacity(venue: Venue, capacity: int) -> None:
-    if capacity > venue.capacity:
-        raise CapacityError(
-            capacity,
-            f"Eventets kapacitet ({capacity}) overstiger venue'ets kapacitet ({venue.capacity})",
-        )
 
 
 def _check_no_overlap(
@@ -61,27 +50,22 @@ class CreateEventUseCase:
 
     def execute(self, actor: User, data: EventData) -> Event:
         require_role(actor, UserRole.ORGANIZER, UserRole.ADMIN)
-        start = ensure_utc(data.start_time)
-        if start <= self.clock():
-            raise PastDateError(start)
-
         with self.uow:
             # Lås venue'et (404 hvis det ikke findes): samtidige oprettelser af events på
             # samme venue serialiseres, så overlap-tjekket ikke kan omgås af et race.
             venue = self.uow.venues.get_for_update(data.venue_id)
             capacity = data.capacity if data.capacity is not None else venue.capacity
-            _check_venue_capacity(venue, capacity)
+            venue.ensure_can_host(capacity)
 
-            event = Event(
-                id=None,
+            event = Event.create(
                 title=data.title,
                 description=data.description,
                 venue_id=venue.id,
-                start_time=start,
-                end_time=data.end_time,
+                time_slot=TimeSlot(data.start_time, data.end_time),
                 ticket_price=TicketPrice(data.ticket_price),
                 capacity=capacity,
                 organizer_id=actor.id,
+                now=self.clock(),
             )
             _check_no_overlap(self.uow, venue.id, event.time_slot)
 
@@ -100,22 +84,18 @@ class UpdateEventUseCase:
             event = self.uow.events.get_for_update(event_id)
             require_event_manager(actor, event)
 
-            start = ensure_utc(data.start_time)
-            if start != event.start_time and start <= self.clock():
-                raise PastDateError(start)
-
             venue = self.uow.venues.get_for_update(data.venue_id)
             capacity = data.capacity if data.capacity is not None else event.capacity
-            _check_venue_capacity(venue, capacity)
+            venue.ensure_can_host(capacity)
 
             event.update(
                 title=data.title,
                 description=data.description,
                 venue_id=venue.id,
-                start_time=start,
-                end_time=data.end_time,
+                time_slot=TimeSlot(data.start_time, data.end_time),
                 ticket_price=TicketPrice(data.ticket_price),
                 capacity=capacity,
+                now=self.clock(),
             )
             _check_no_overlap(self.uow, venue.id, event.time_slot, exclude_id=event.id)
 

@@ -22,7 +22,7 @@ flowchart TB
     end
     subgraph DOM["domain/ (forretningslogik)"]
         E[Entiteter: Venue, Event,<br/>Booking, User]:::dom
-        VO[Value objects:<br/>TicketPrice, TimeSlot]:::dom
+        VO[Value objects:<br/>TicketPrice, TimeSlot,<br/>Email, Name, Password, PasswordHash,<br/>TicketQuantity, BookingNumber]:::dom
         F[BookingFactory]:::dom
         ST[Prisstrategier]:::dom
         RI[Repository-interfaces]:::dom
@@ -87,18 +87,19 @@ classDiagram
     }
     class Booking {
       +int id
-      +str booking_number
-      +int quantity
-      +Decimal unit_price
+      +BookingNumber booking_number
+      +TicketQuantity quantity
+      +TicketPrice unit_price
       +BookingStatus status
       +total_price()
-      +cancel()
-      +change_quantity(n)
+      +cancel(event, now)
+      +change_quantity(n, event, now)
     }
     class User {
       +int id
-      +str email
-      +str password_hash
+      +Name name
+      +Email email
+      +PasswordHash password_hash
       +UserRole role
       +change_role()
     }
@@ -113,16 +114,45 @@ classDiagram
       +datetime end
       +overlaps(other)
     }
+    class Email {
+      <<value object>>
+      +str value
+      +normalize(raw)
+    }
+    class Name {
+      <<value object>>
+      +str value
+    }
+    class PasswordHash {
+      <<value object>>
+      +str value
+    }
+    class TicketQuantity {
+      <<value object>>
+      +int value
+    }
+    class BookingNumber {
+      <<value object>>
+      +str value
+      +generate()
+    }
     Venue "1" --> "*" Event : huser
     Event "1" --> "*" Booking : har
     User "1" --> "*" Booking : ejer
     User "1" --> "*" Event : arrangerer
     Event *-- TicketPrice
+    Booking *-- TicketPrice
+    Booking *-- TicketQuantity
+    Booking *-- BookingNumber
     Event *-- TimeSlot
+    User *-- Name
+    User *-- Email
+    User *-- PasswordHash
 ```
 
 **Entiteter vs. value objects:** Entiteter (Venue, Event, Booking, User) har identitet (`id`)
-og sammenlignes på id. Value objects (`TicketPrice`, `TimeSlot`) er immutable
+og sammenlignes på id. Value objects (`TicketPrice`, `TimeSlot`, `Email`, `Name`, `Password`, `PasswordHash`,
+`TicketQuantity`, `BookingNumber`) er immutable
 (`@dataclass(frozen=True)`), valideres ved oprettelse og sammenlignes på værdi.
 
 **Aggregate:** `Event` ejer invarianten `0 ≤ tickets_sold ≤ capacity`. Billetbeholdningen kan

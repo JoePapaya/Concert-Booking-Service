@@ -9,13 +9,14 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
 
-from application.booking_use_cases import CreateBookingUseCase
-from application.event_use_cases import CreateEventUseCase, EventData
+from application.use_cases.booking import CreateBookingUseCase
+from application.use_cases.event import CreateEventUseCase, EventData
 from domain.booking_factory import BookingFactory
 from domain.entities.user import User
 from domain.enums import UserRole
 from domain.exceptions import SoldOutError, VenueUnavailableError
 from domain.strategies.pris_beregner_strategi import StandardPrisStrategi
+from domain.value_objects import Email, Name, PasswordHash
 from infrastructure.unit_of_work import SqlAlchemyUnitOfWork
 from tests.helpers import future, make_event, make_venue
 
@@ -29,7 +30,10 @@ def test_concurrent_bookings_never_oversell(session_factory):
         venue = setup.venues.add(make_venue(capacity=100))
         event = setup.events.add(make_event(venue_id=venue.id, capacity=CAPACITY))
         users = [
-            setup.users.add(User(None, f"K{i}", f"k{i}@example.com", "hash")) for i in range(BUYERS)
+            setup.users.add(
+                User(None, Name(f"K{i}"), Email(f"k{i}@example.com"), PasswordHash("hash"))
+            )
+            for i in range(BUYERS)
         ]
         setup.commit()
 
@@ -64,7 +68,15 @@ def test_concurrent_overlapping_events_on_same_venue(session_factory):
     with setup:
         venue = setup.venues.add(make_venue(capacity=100))
         organizers = [
-            setup.users.add(User(None, f"O{i}", f"o{i}@example.com", "hash", UserRole.ORGANIZER))
+            setup.users.add(
+                User(
+                    None,
+                    Name(f"O{i}"),
+                    Email(f"o{i}@example.com"),
+                    PasswordHash("hash"),
+                    UserRole.ORGANIZER,
+                )
+            )
             for i in range(8)
         ]
         setup.commit()
