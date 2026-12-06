@@ -2,9 +2,9 @@ from application.authorization import require_role
 from application.exceptions import AuthorizationError
 from application.ports import PasswordHasher
 from application.unit_of_work import UnitOfWork
+from domain.entities.user import User
 from domain.enums import UserRole
 from domain.exceptions import EmailAlreadyExistsError
-from domain.user import User
 
 
 class RegisterUserUseCase:

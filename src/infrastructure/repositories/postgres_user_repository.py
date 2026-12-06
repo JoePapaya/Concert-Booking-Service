@@ -2,9 +2,9 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from application.ports import RefreshTokenRecord, RefreshTokenRepository
+from domain.entities.user import User
 from domain.exceptions import UserNotFoundError
 from domain.repositories.user_repository import UserRepository
-from domain.user import User
 from infrastructure.orm_models.refresh_token_orm import RefreshTokenModel
 from infrastructure.orm_models.user_orm import UserModel
 

@@ -4,8 +4,8 @@ from api.data.schema import RoleUpdateRequest, UserResponse
 from api.dependencies import Pagination, get_current_user, get_uow, require_roles
 from application.unit_of_work import UnitOfWork
 from application.user_use_cases import ChangeUserRoleUseCase, ListUsersUseCase
+from domain.entities.user import User
 from domain.enums import UserRole
-from domain.user import User
 
 router = APIRouter(prefix="/users", tags=["users"])
 

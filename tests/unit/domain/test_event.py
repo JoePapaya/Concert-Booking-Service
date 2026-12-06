@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from domain.event import MAX_TITLE_LENGTH, Event
+from domain.entities.event import MAX_TITLE_LENGTH, Event
 from domain.exceptions import (
     CapacityError,
     EmptyNameError,

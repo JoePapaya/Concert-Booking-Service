@@ -1,12 +1,12 @@
 import pytest
 
+from domain.entities.venue import Venue
 from domain.exceptions import (
     CapacityError,
     DomainValidationError,
     EmptyAddressError,
     EmptyNameError,
 )
-from domain.venue import Venue
 
 
 def test_empty_name_error_raise_invalid_name_error_check():

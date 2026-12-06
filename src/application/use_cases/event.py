@@ -6,17 +6,17 @@ from application.authorization import require_event_manager, require_role
 from application.unit_of_work import UnitOfWork
 from domain.availability import find_overlapping
 from domain.clock import Clock, ensure_utc, utc_now
+from domain.entities.event import Event
+from domain.entities.user import User
+from domain.entities.venue import Venue
 from domain.enums import UserRole
-from domain.event import Event
 from domain.exceptions import (
     CapacityError,
     EventHasBookingsError,
     PastDateError,
     VenueUnavailableError,
 )
-from domain.user import User
 from domain.value_objects import TicketPrice, TimeSlot
-from domain.venue import Venue
 
 
 @dataclass(frozen=True)

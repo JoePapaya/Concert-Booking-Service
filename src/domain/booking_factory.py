@@ -11,9 +11,9 @@ og returnerer en ny, endnu ikke persisteret Booking.
 
 import secrets
 
-from domain.booking import Booking
 from domain.clock import Clock, utc_now
-from domain.event import Event
+from domain.entities.booking import Booking
+from domain.entities.event import Event
 from domain.exceptions import EventAlreadyStartedError
 from domain.strategies.pris_beregner_strategi import PrisBeregningStrategi
 

@@ -7,8 +7,10 @@ applikationslaget er uafhængigt af den konkrete persistens (Liskov / Dependency
 from datetime import datetime
 
 from application.ports import RefreshTokenRecord, RefreshTokenRepository
-from domain.booking import Booking
-from domain.event import Event
+from domain.entities.booking import Booking
+from domain.entities.event import Event
+from domain.entities.user import User
+from domain.entities.venue import Venue
 from domain.exceptions import (
     BookingNotFoundError,
     EventNotFoundError,
@@ -19,8 +21,6 @@ from domain.repositories.booking_repository import BookingRepository
 from domain.repositories.event_repository import EventRepository
 from domain.repositories.user_repository import UserRepository
 from domain.repositories.venue_repository import VenueRepository
-from domain.user import User
-from domain.venue import Venue
 
 
 def _assign_id(entity, new_id: int) -> None:

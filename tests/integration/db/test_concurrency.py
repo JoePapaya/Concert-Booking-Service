@@ -12,10 +12,10 @@ from threading import Barrier
 from application.booking_use_cases import CreateBookingUseCase
 from application.event_use_cases import CreateEventUseCase, EventData
 from domain.booking_factory import BookingFactory
+from domain.entities.user import User
 from domain.enums import UserRole
 from domain.exceptions import SoldOutError, VenueUnavailableError
 from domain.strategies.pris_beregner_strategi import StandardPrisStrategi
-from domain.user import User
 from infrastructure.unit_of_work import SqlAlchemyUnitOfWork
 from tests.helpers import future, make_event, make_venue
 

@@ -1,9 +1,9 @@
 from application.authorization import require_role
 from application.unit_of_work import UnitOfWork
+from domain.entities.user import User
+from domain.entities.venue import Venue
 from domain.enums import UserRole
 from domain.exceptions import CapacityError, VenueHasEventsError
-from domain.user import User
-from domain.venue import Venue
 
 
 class CreateVenueUseCase:

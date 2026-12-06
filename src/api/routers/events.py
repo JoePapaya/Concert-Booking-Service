@@ -14,8 +14,8 @@ from application.event_use_cases import (
     UpdateEventUseCase,
 )
 from application.unit_of_work import UnitOfWork
+from domain.entities.user import User
 from domain.enums import UserRole
-from domain.user import User
 
 router = APIRouter(prefix="/events", tags=["events"])
 

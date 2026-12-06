@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from domain.venue import Venue
+from domain.entities.venue import Venue
 
 
 class VenueRepository(ABC):

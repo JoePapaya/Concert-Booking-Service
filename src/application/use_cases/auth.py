@@ -21,8 +21,8 @@ from application.ports import (
 )
 from application.unit_of_work import UnitOfWork
 from domain.clock import Clock, utc_now
+from domain.entities.user import User
 from domain.exceptions import UserNotFoundError
-from domain.user import User
 
 
 @dataclass(frozen=True)

@@ -6,11 +6,12 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from domain.booking import MAX_TICKETS_PER_BOOKING, Booking
+from domain.entities.booking import Booking
+from domain.entities.event import MAX_TITLE_LENGTH, Event
+from domain.entities.user import User
+from domain.entities.venue import Venue
 from domain.enums import BookingStatus, UserRole
-from domain.event import MAX_TITLE_LENGTH, Event
-from domain.user import User
-from domain.venue import Venue
+from domain.value_objects import MAX_TICKETS_PER_BOOKING
 
 
 class RequestModel(BaseModel):
@@ -113,11 +114,11 @@ class BookingResponse(BaseModel):
     def from_domain(cls, booking: Booking) -> BookingResponse:
         return cls(
             id=booking.id,
-            booking_number=booking.booking_number,
+            booking_number=booking.booking_number.value,
             event_id=booking.assigned_event,
             user_id=booking.assigned_user,
-            quantity=booking.quantity,
-            unit_price=float(booking.unit_price),
+            quantity=booking.quantity.value,
+            unit_price=float(booking.unit_price.amount),
             total_price=float(booking.total_price),
             booking_date=booking.booking_date,
             status=booking.status,
@@ -126,18 +127,18 @@ class BookingResponse(BaseModel):
 
 # --- Users & auth -----------------------------------------------------------------
 class UserCreateRequest(RequestModel):
-    name: Name = Field(..., examples=["Anders Fog"])
-    email: EmailStr = Field(..., examples=["anders@example.com"])
-    password: str = Field(..., min_length=8, max_length=72, examples=["Sikker-kode-123"])
+    name: Name = Field(..., examples=["Johannes SChou"])
+    email: EmailStr = Field(..., examples=["Johannes@example.com"])
+    # Adgangskodepolitikken (længde, bogstaver + tal) er en forretningsregel og ligger i
+    # domænet (value object `Password`). Her håndhæves kun bcrypts tekniske grænse.
+    password: str = Field(..., max_length=72, examples=["ikke1234"])
 
     @field_validator("password")
     @classmethod
-    def password_policy(cls, value: str) -> str:
+    def bcrypt_byte_limit(cls, value: str) -> str:
         # bcrypt bruger kun de første 72 *bytes* (æøå fylder 2 bytes i UTF-8).
         if len(value.encode("utf-8")) > 72:
             raise ValueError("Adgangskoden må højst fylde 72 bytes")
-        if value.isdigit() or value.isalpha():
-            raise ValueError("Adgangskoden skal indeholde både bogstaver og tal/tegn")
         return value
 
 
@@ -149,7 +150,7 @@ class UserResponse(BaseModel):
 
     @classmethod
     def from_domain(cls, user: User) -> UserResponse:
-        return cls(id=user.id, name=user.name, email=user.email, role=user.role)
+        return cls(id=user.id, name=user.name.value, email=user.email.value, role=user.role)
 
 
 class RoleUpdateRequest(RequestModel):

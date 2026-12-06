@@ -1,16 +1,16 @@
 from application.authorization import can_access_booking
 from application.exceptions import AuthorizationError
 from application.unit_of_work import UnitOfWork
-from domain.booking import Booking
 from domain.booking_factory import BookingFactory
 from domain.clock import Clock, utc_now
+from domain.entities.booking import Booking
+from domain.entities.user import User
 from domain.enums import UserRole
 from domain.exceptions import (
     BookingNotFoundError,
     DuplicateBookingError,
     EventAlreadyStartedError,
 )
-from domain.user import User
 
 
 def _get_accessible_booking(uow: UnitOfWork, actor: User, booking_id: int) -> Booking:

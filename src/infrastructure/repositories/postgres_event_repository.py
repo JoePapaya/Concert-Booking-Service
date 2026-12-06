@@ -3,7 +3,7 @@ from datetime import datetime
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
-from domain.event import Event
+from domain.entities.event import Event
 from domain.exceptions import EventNotFoundError
 from domain.repositories.event_repository import EventRepository
 from domain.value_objects import TicketPrice

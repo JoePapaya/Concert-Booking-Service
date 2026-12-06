@@ -4,10 +4,10 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import text
 
-from domain.booking import Booking
+from domain.entities.booking import Booking
+from domain.entities.user import User
 from domain.enums import BookingStatus, UserRole
 from domain.exceptions import EventNotFoundError, VenueNotFoundError
-from domain.user import User
 from infrastructure.exceptions import PersistenceConflictError
 from tests.helpers import future, make_event, make_venue
 

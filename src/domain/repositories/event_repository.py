@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 
-from domain.event import Event
+from domain.entities.event import Event
 
 
 class EventRepository(ABC):

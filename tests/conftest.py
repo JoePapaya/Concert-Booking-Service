@@ -9,9 +9,9 @@ from fastapi.testclient import TestClient
 
 from api.app import create_app
 from api.container import Container
+from domain.entities.user import User
 from domain.enums import UserRole
 from domain.strategies.pris_beregner_strategi import StandardPrisStrategi
-from domain.user import User
 from infrastructure.config import Settings
 from infrastructure.sikkerhed.jwt_token import JwtTokenService
 from infrastructure.sikkerhed.password_hasher import BcryptPasswordHasher

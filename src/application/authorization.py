@@ -6,9 +6,9 @@ use casen kaldes (REST, CLI, tests) - "defense in depth" mod Broken Access Contr
 """
 
 from application.exceptions import AuthorizationError
+from domain.entities.event import Event
+from domain.entities.user import User
 from domain.enums import UserRole
-from domain.event import Event
-from domain.user import User
 
 
 def require_role(actor: User, *allowed: UserRole) -> None:

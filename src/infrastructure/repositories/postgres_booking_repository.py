@@ -1,7 +1,7 @@
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
-from domain.booking import Booking
+from domain.entities.booking import Booking
 from domain.enums import BookingStatus
 from domain.exceptions import BookingNotFoundError
 from domain.repositories.booking_repository import BookingRepository

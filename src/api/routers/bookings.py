@@ -11,7 +11,7 @@ from application.booking_use_cases import (
     ListBookingsUseCase,
 )
 from application.unit_of_work import UnitOfWork
-from domain.user import User
+from domain.entities.user import User
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
 

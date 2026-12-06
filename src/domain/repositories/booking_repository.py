@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from domain.booking import Booking
+from domain.entities.booking import Booking
 
 
 class BookingRepository(ABC):

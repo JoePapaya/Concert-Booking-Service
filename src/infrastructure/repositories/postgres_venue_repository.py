@@ -1,9 +1,9 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from domain.entities.venue import Venue
 from domain.exceptions import VenueNotFoundError
 from domain.repositories.venue_repository import VenueRepository
-from domain.venue import Venue
 from infrastructure.orm_models.venue_orm import VenueModel
 
 

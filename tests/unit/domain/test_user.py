@@ -1,8 +1,8 @@
 import pytest
 
+from domain.entities.user import User
 from domain.enums import UserRole
 from domain.exceptions import EmptyNameError, InvalidEmailError
-from domain.user import User
 
 
 def test_empty_name_error_raise_invalid_name_attribute():

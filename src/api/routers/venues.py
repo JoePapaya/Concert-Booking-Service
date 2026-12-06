@@ -10,8 +10,8 @@ from application.venue_use_cases import (
     ListVenuesUseCase,
     UpdateVenueUseCase,
 )
+from domain.entities.user import User
 from domain.enums import UserRole
-from domain.user import User
 
 router = APIRouter(prefix="/venues", tags=["venues"])
 

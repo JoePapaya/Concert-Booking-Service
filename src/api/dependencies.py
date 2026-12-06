@@ -9,8 +9,8 @@ from api.container import Container
 from application.auth_use_cases import AuthenticateUseCase
 from application.authorization import require_role
 from application.unit_of_work import UnitOfWork
+from domain.entities.user import User
 from domain.enums import UserRole
-from domain.user import User
 
 # tokenUrl peger på login-endpointet, så "Authorize"-knappen i Swagger UI virker.
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")

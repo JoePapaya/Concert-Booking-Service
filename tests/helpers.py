@@ -2,9 +2,9 @@
 
 from datetime import UTC, datetime, timedelta
 
-from domain.event import Event
+from domain.entities.event import Event
+from domain.entities.venue import Venue
 from domain.value_objects import TicketPrice
-from domain.venue import Venue
 
 DEFAULT_PASSWORD = "Hemmelig-kode-123"
 

@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.booking import MAX_TICKETS_PER_BOOKING, Booking
+from domain.entities.booking import MAX_TICKETS_PER_BOOKING, Booking
 from domain.enums import BookingStatus
 from domain.exceptions import BookingAlreadyCancelledError, InvalidQuantityError
 
