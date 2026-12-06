@@ -109,6 +109,20 @@ az ad app federated-credential create --id "$APP_ID" --parameters "{
   \"subject\": \"repo:${GITHUB_REPO}:environment:production\",
   \"audiences\": [\"api://AzureADTokenExchange\"]
 }" -o none
+# Nyere GitHub-repos sender et subject med uforanderlige id'er:
+#   repo:<ejer>@<ejer-id>/<repo>@<repo-id>:environment:production
+# Vi tilføjer derfor også en credential med det format (id'erne hentes fra GitHubs API).
+GH_IDS="$(curl -fsS "https://api.github.com/repos/${GITHUB_REPO}" \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["owner"]["id"], d["id"])' || true)"
+if [[ -n "$GH_IDS" ]]; then
+  read -r GH_OWNER_ID GH_REPO_ID <<< "$GH_IDS"
+  az ad app federated-credential create --id "$APP_ID" --parameters "{
+    \"name\": \"github-production-ids\",
+    \"issuer\": \"https://token.actions.githubusercontent.com\",
+    \"subject\": \"repo:${GITHUB_REPO%%/*}@${GH_OWNER_ID}/${GITHUB_REPO##*/}@${GH_REPO_ID}:environment:production\",
+    \"audiences\": [\"api://AzureADTokenExchange\"]
+  }" -o none
+fi
 # Mindste privilegium: kun adgang til denne resource group.
 az role assignment create --assignee "$APP_ID" --role Contributor \
   --scope "/subscriptions/${SUBSCRIPTION_ID}/resourceGroups/${RG}" -o none
