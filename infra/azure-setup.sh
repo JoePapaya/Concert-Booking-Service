@@ -48,16 +48,27 @@ az extension add --name containerapp --upgrade --only-show-errors
 echo ">> Resource group: $RG ($LOCATION)"
 az group create --name "$RG" --location "$LOCATION" -o none
 
-echo ">> PostgreSQL Flexible Server: $PG_SERVER (tager 5-10 min)"
-az postgres flexible-server create \
-  --resource-group "$RG" --name "$PG_SERVER" --location "$LOCATION" \
-  --tier Burstable --sku-name Standard_B1ms --storage-size 32 --version 17 \
-  --admin-user "$PG_ADMIN" --admin-password "$PG_PASSWORD" \
-  --public-access 0.0.0.0 \
-  --yes -o none
-# --public-access 0.0.0.0 = tillad kun forbindelser fra Azure-tjenester (ikke internettet).
-az postgres flexible-server db create \
-  --resource-group "$RG" --server-name "$PG_SERVER" --database-name "$PG_DB" -o none
+if az postgres flexible-server show --resource-group "$RG" --name "$PG_SERVER" -o none 2>/dev/null; then
+  # Genkørsel: serveren findes allerede -> sæt et nyt (kendt) admin-password i stedet.
+  echo ">> PostgreSQL Flexible Server findes allerede: $PG_SERVER (sætter nyt admin-password)"
+  az postgres flexible-server update \
+    --resource-group "$RG" --name "$PG_SERVER" --admin-password "$PG_PASSWORD" -o none
+else
+  echo ">> PostgreSQL Flexible Server: $PG_SERVER (tager 5-10 min)"
+  az postgres flexible-server create \
+    --resource-group "$RG" --name "$PG_SERVER" --location "$LOCATION" \
+    --tier Burstable --sku-name Standard_B1ms --storage-size 32 --version 17 \
+    --admin-user "$PG_ADMIN" --admin-password "$PG_PASSWORD" \
+    --public-access 0.0.0.0 \
+    --yes -o none
+  # --public-access 0.0.0.0 = tillad kun forbindelser fra Azure-tjenester (ikke internettet).
+fi
+# Nyere Azure CLI: databasens navn angives med --name (tidligere --database-name).
+if [[ -z "$(az postgres flexible-server db list --resource-group "$RG" --server-name "$PG_SERVER" \
+     --query "[?name=='${PG_DB}'].name" -o tsv)" ]]; then
+  az postgres flexible-server db create \
+    --resource-group "$RG" --server-name "$PG_SERVER" --name "$PG_DB" -o none
+fi
 
 DATABASE_URL="postgresql+psycopg://${PG_ADMIN}:${PG_PASSWORD}@${PG_SERVER}.postgres.database.azure.com:5432/${PG_DB}?sslmode=require"
 
